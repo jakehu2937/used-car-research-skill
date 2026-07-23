@@ -2,6 +2,8 @@
 
 一个私人、本地优先的 Codex Skill 和可视化控制台，用于美国二手车搜索、筛选、新旧车价格对比、市场估值、贬值曲线、车型研究与改装规划。数据模型已预留中国市场，但 V1 不会抓取未经授权的中国车源。
 
+GitHub 交付位于私有仓库 [`jakehu2937/used-car-research-skill`](https://github.com/jakehu2937/used-car-research-skill)，功能变更通过 [Draft PR #1](https://github.com/jakehu2937/used-car-research-skill/pull/1) 审阅，未自动合并 `main`。
+
 ## 现在能做什么
 
 - 使用 MarketCheck 搜索经销商、私人卖家和拍卖车源；每次最多50条，最多加载4页。
