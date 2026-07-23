@@ -3,6 +3,7 @@ import { buildDemoListings } from "../src/server/demo";
 import {
   buildDepreciationCurve,
   compareListing,
+  valuationSourceDifference,
   valueListing,
 } from "../src/shared/valuation";
 
@@ -46,6 +47,14 @@ describe("local valuation", () => {
     const result = valueListing(listings[0], listings);
     expect(result.recommendation).toBe("数据不足");
     expect(result.confidence).toBe("insufficient");
+  });
+
+  it("flags a third-party valuation conflict only above ten percent", () => {
+    expect(valuationSourceDifference(20_000, 22_000)?.conflict).toBe(false);
+    expect(valuationSourceDifference(20_000, 22_100)).toMatchObject({
+      conflict: true,
+      differencePercent: 10.5,
+    });
   });
 });
 

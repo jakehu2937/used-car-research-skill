@@ -53,6 +53,14 @@ describe("local API integration", () => {
     const demo = await json<SearchResponse>("/api/demo/listings");
     expect(demo.listings).toHaveLength(36);
     const target = demo.listings[18];
+    expect(await json<VehicleListing[]>("/api/listings")).toHaveLength(0);
+
+    database.saveListings([target]);
+    const history = await json<Array<{ price: number; seenAt: string }>>(
+      `/api/listings/${encodeURIComponent(target.vin!)}/history`,
+    );
+    expect(history).toHaveLength(1);
+    expect(history[0].price).toBe(target.price);
 
     await json<VehicleListing>("/api/favorites", {
       method: "POST",

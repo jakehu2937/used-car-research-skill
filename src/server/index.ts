@@ -206,7 +206,6 @@ export function createApp(database = new LocalDatabase()): express.Express {
 
   app.get("/api/demo/listings", (_request, response) => {
     const listings = buildDemoListings();
-    database.saveListings(listings);
     response.json({
       listings,
       numFound: listings.length,

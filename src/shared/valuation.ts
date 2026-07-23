@@ -304,6 +304,26 @@ function percentileOf(value: number, ordered: number[]): number {
   return (below / ordered.length) * 100;
 }
 
+export function valuationSourceDifference(
+  localMedian?: number,
+  thirdPartyPrediction?: number,
+): { differencePercent: number; conflict: boolean } | undefined {
+  if (
+    !localMedian ||
+    localMedian <= 0 ||
+    thirdPartyPrediction === undefined ||
+    !Number.isFinite(thirdPartyPrediction)
+  ) {
+    return undefined;
+  }
+  const differencePercent =
+    ((thirdPartyPrediction - localMedian) / localMedian) * 100;
+  return {
+    differencePercent,
+    conflict: Math.abs(differencePercent) > 10,
+  };
+}
+
 /**
  * Produces an auditable local valuation from already-loaded listings. It does
  * not call a paid provider and never substitutes missing condition data.

@@ -69,6 +69,15 @@ export class LocalDatabase {
         payload TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
+
+      -- Early builds persisted synthetic demo VINs. Keep personal market data
+      -- trustworthy by removing only that impossible VIN namespace.
+      DELETE FROM listing_snapshots
+      WHERE listing_key LIKE 'DEMO%CX5VIN';
+      DELETE FROM listings
+      WHERE listing_key LIKE 'DEMO%CX5VIN';
+      DELETE FROM favorites
+      WHERE listing_key LIKE 'DEMO%CX5VIN';
     `);
   }
 

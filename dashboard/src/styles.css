@@ -194,6 +194,8 @@ input:focus, select:focus, textarea:focus { border-color: #5f8479; box-shadow: 0
 .drivers-card ol { padding-left: 18px; color: var(--muted); font-size: 11px; line-height: 1.65; }
 .chart-card { padding-bottom: 18px; }
 .chart-wrap { height: 330px; margin-top: 15px; padding: 12px 0; }
+.history-first-point { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; align-items: center; padding-top: 12px; }
+.history-first-point p { margin: 0; color: var(--muted); line-height: 1.7; }
 .note-list { display: grid; gap: 4px; color: var(--muted); font-size: 10px; }
 .new-price-card > div:first-child p { margin-bottom: 0; color: var(--muted); font-size: 12px; }
 .new-price-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
@@ -214,6 +216,7 @@ legend { padding: 0 7px; color: var(--green); font-weight: 700; font-size: 12px;
 .enrichment-result details { grid-column: 1 / -1; color: var(--muted); font-size: 10px; }
 .enrichment-result summary { cursor: pointer; }
 .enrichment-result pre { max-height: 260px; overflow: auto; padding: 14px; color: #c8dad4; background: #183b32; border-radius: 10px; font: 10px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.valuation-conflict { grid-column: 1 / -1; padding: 12px 14px; color: #7b3b2f; background: #fae6df; border: 1px solid #e9bbae; border-radius: 10px; font-size: 10px; line-height: 1.6; }
 
 .research-hero p, .mods-hero p, .cost-overview p { max-width: 670px; margin-bottom: 0; color: var(--muted); font-size: 12px; }
 .research-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }

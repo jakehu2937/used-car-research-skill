@@ -23,6 +23,7 @@ import {
   sortListings,
   type SortKey,
 } from "../../src/shared/sorting";
+import { valuationSourceDifference } from "../../src/shared/valuation";
 import { api } from "./api";
 
 type View =
@@ -43,6 +44,13 @@ interface NhtsaResearch {
   complaints: Array<Record<string, unknown>>;
   sourceUrls: string[];
   fetchedAt: string;
+}
+
+interface ListingSnapshot {
+  price: number;
+  miles: number;
+  source: string;
+  seenAt: string;
 }
 
 type EnrichmentKind =
@@ -991,6 +999,7 @@ function CompareView({
   const [valuation, setValuation] = useState<ValuationReport>();
   const [curve, setCurve] = useState<DepreciationCurve>();
   const [comparison, setComparison] = useState<PriceComparison>();
+  const [history, setHistory] = useState<ListingSnapshot[]>([]);
   const [error, setError] = useState("");
   const [pricePromptCopied, setPricePromptCopied] = useState(false);
   const [inputs, setInputs] = useState({
@@ -1022,6 +1031,23 @@ function CompareView({
     setValuation(undefined);
     setCurve(undefined);
     setComparison(undefined);
+    setHistory([]);
+    if (selected) {
+      // Snapshot history is local and free. Ignore a late response if the user
+      // switches targets before the request finishes.
+      let active = true;
+      void api<ListingSnapshot[]>(
+        `/api/listings/${encodeURIComponent(vehicleKey(selected))}/history`,
+      )
+        .then((value) => {
+          if (active) setHistory(value);
+        })
+        .catch(() => undefined);
+      return () => {
+        active = false;
+      };
+    }
+    return undefined;
   }, [selected]);
 
   async function runValuation() {
@@ -1185,7 +1211,75 @@ function CompareView({
         </section>
       )}
 
-      {selected && <PaidEnrichmentPanel listing={selected} zip={zip} />}
+      {selected && (
+        <section className="chart-card">
+          <div className="section-toolbar">
+            <div>
+              <p className="eyebrow">LOCAL LISTING HISTORY</p>
+              <h2>单车挂牌轨迹</h2>
+              <small>
+                {history.length
+                  ? `${history.length} 个本地观测点 · 再次发现同一 VIN 时自动累计`
+                  : "尚未保存该车的本地观测点"}
+              </small>
+            </div>
+          </div>
+          {history.length >= 2 ? (
+            <div className="chart-wrap">
+              <ResponsiveContainer width="100%" height={260}>
+                <LineChart data={history}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#dfe3dd" />
+                  <XAxis
+                    dataKey="seenAt"
+                    tickFormatter={(value) =>
+                      new Date(String(value)).toLocaleDateString()
+                    }
+                  />
+                  <YAxis tickFormatter={(value) => `$${Math.round(value / 1000)}k`} />
+                  <Tooltip
+                    formatter={(value) => money(Number(value))}
+                    labelFormatter={(value) =>
+                      new Date(String(value)).toLocaleString()
+                    }
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="price"
+                    name="挂牌价"
+                    stroke="#e57c3a"
+                    strokeWidth={3}
+                    dot={{ r: 5, fill: "#143f35" }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : history.length === 1 ? (
+            <div className="history-first-point">
+              <Metric
+                label="首次本地观测"
+                value={money(history[0].price)}
+                hint={`${new Date(history[0].seenAt).toLocaleString()} · ${history[0].source}`}
+              />
+              <p>
+                当前只有一个观测点，暂不连线。以后搜索再次发现同一 VIN
+                时，会保留真实价格变化，不补造历史。
+              </p>
+            </div>
+          ) : (
+            <EmptyState title="尚无本地挂牌轨迹">
+              从搜车结果保存该车后开始记录；付费 VIN History 仍需单独确认。
+            </EmptyState>
+          )}
+        </section>
+      )}
+
+      {selected && (
+        <PaidEnrichmentPanel
+          listing={selected}
+          zip={zip}
+          localValuation={valuation}
+        />
+      )}
 
       {selected && (
         <section className="new-price-card">
@@ -1347,15 +1441,21 @@ function VehicleComparisonMatrix({
 function PaidEnrichmentPanel({
   listing,
   zip,
+  localValuation,
 }: {
   listing: VehicleListing;
   zip?: string;
+  localValuation?: ValuationReport;
 }) {
   const [estimate, setEstimate] = useState<CostEstimate>();
   const [pendingKind, setPendingKind] = useState<EnrichmentKind>();
   const [result, setResult] = useState<EnrichmentResponse>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const sourceDifference = valuationSourceDifference(
+    localValuation?.marketMedian,
+    result?.summary.predictedPrice,
+  );
 
   const requestFor = (kind: EnrichmentKind) => ({
     kind,
@@ -1475,6 +1575,13 @@ function PaidEnrichmentPanel({
             <summary>查看原始返回，便于审计</summary>
             <pre>{JSON.stringify(result.data, null, 2)}</pre>
           </details>
+          {sourceDifference?.conflict && (
+            <div className="valuation-conflict">
+              第三方预测价与本地市场中位价相差{" "}
+              {Math.abs(sourceDifference.differencePercent).toFixed(1)}%。
+              两个结果并列保留，不自动取平均；请核对配置、样本范围和数据日期。
+            </div>
+          )}
         </div>
       )}
     </section>
