@@ -25,19 +25,51 @@ import {
 } from "./marketcheck-enrichment";
 import { MarketCheckService } from "./marketcheck";
 
+const orderedIntegerRange = z
+  .tuple([z.number().int(), z.number().int()])
+  .refine(([minimum, maximum]) => minimum <= maximum, {
+    message: "区间最低值不能大于最高值",
+  });
+const orderedPositiveRange = z
+  .tuple([z.number().nonnegative(), z.number().positive()])
+  .refine(([minimum, maximum]) => minimum <= maximum, {
+    message: "区间最低值不能大于最高值",
+  });
+
 const searchSchema = z.object({
   market: z.literal("US").default("US"),
   sellerType: z.enum(["dealer", "private", "auction", "unknown"]).default("dealer"),
   make: z.string().trim().min(1),
   model: z.string().trim().min(1),
-  years: z.tuple([z.number().int(), z.number().int()]).optional(),
-  price: z.tuple([z.number().nonnegative(), z.number().positive()]).optional(),
-  miles: z.tuple([z.number().nonnegative(), z.number().positive()]).optional(),
+  years: orderedIntegerRange.optional(),
+  price: orderedPositiveRange.optional(),
+  miles: orderedPositiveRange.optional(),
   zip: z.string().trim().regex(/^\d{5}$/).optional(),
   radiusMiles: z.number().positive().max(5_000).optional(),
   requiredFeatures: z.array(z.string()).optional(),
   preferredFeatures: z.array(z.string()).optional(),
   page: z.number().int().min(1).max(4).default(1),
+});
+
+const enrichmentSchema = z.object({
+  kind: z.enum([
+    "vin_history",
+    "neovin",
+    "price_base",
+    "price_premium",
+    "price_premium_plus",
+  ]),
+  vin: z
+    .string()
+    .trim()
+    .transform((value) => value.toUpperCase())
+    .refine((value) => /^[A-HJ-NPR-Z0-9]{17}$/.test(value), {
+      message: "VIN 必须为有效17位字符且不能包含 I、O、Q",
+    }),
+  miles: z.number().nonnegative().optional(),
+  zip: z.string().trim().regex(/^\d{5}$/).optional(),
+  dealerType: z.enum(["franchise", "independent"]).optional(),
+  certified: z.boolean().optional(),
 });
 
 function requireListing(value: unknown): VehicleListing {
@@ -138,15 +170,7 @@ export function createApp(database = new LocalDatabase()): express.Express {
 
   app.post("/api/enrichment/preview", (request, response, next) => {
     try {
-      const input = request.body as EnrichmentRequest;
-      const normalizedVin = input?.vin?.trim().toUpperCase() ?? "";
-      if (
-        !input?.kind ||
-        !/^[A-HJ-NPR-Z0-9]{17}$/.test(normalizedVin)
-      ) {
-        response.status(400).json({ error: "kind 和有效17位 VIN 为必填项" });
-        return;
-      }
+      const input = enrichmentSchema.parse(request.body) as EnrichmentRequest;
       const preview = enrichment.preview(input);
       if (preview.cached) {
         response.json({ cached: true, fingerprint: preview.fingerprint });
@@ -166,9 +190,12 @@ export function createApp(database = new LocalDatabase()): express.Express {
 
   app.post("/api/enrichment", async (request, response, next) => {
     try {
+      const input = enrichmentSchema.parse(
+        request.body?.request,
+      ) as EnrichmentRequest;
       response.json(
         await enrichment.execute(
-          request.body?.request as EnrichmentRequest,
+          input,
           request.body?.costPreviewId as string | undefined,
         ),
       );

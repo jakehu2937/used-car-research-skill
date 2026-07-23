@@ -648,7 +648,11 @@ function SearchView({
           <div>
             <p className="eyebrow">LOADED SCOPE</p>
             <h2>{allListings.length ? `${allListings.length} 辆已加载` : "等待搜索"}</h2>
-            <small>{searchMeta?.loadedScopeLabel || "本地排序不会产生 API 调用"}</small>
+            <small>
+              {allListings.length
+                ? `当前已加载 ${allListings.length} 条中的本地筛选与排序；新增调用 0 次`
+                : searchMeta?.loadedScopeLabel || "本地排序不会产生 API 调用"}
+            </small>
           </div>
           <div className="sort-stack">
             <SortSelect label="第一排序" value={sort} onChange={setSort} />

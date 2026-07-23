@@ -134,5 +134,46 @@ describe("local API integration", () => {
       body: JSON.stringify({ kind: "neovin", vin: "INVALID" }),
     });
     expect(response.status).toBe(400);
+
+    const directExecute = await fetch(`${baseUrl}/api/enrichment`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        request: { kind: "neovin", vin: "INVALID" },
+      }),
+    });
+    expect(directExecute.status).toBe(400);
+  });
+
+  it("rejects reversed search ranges before creating a cost estimate", async () => {
+    const before = database.getCostEstimates().length;
+    const response = await fetch(`${baseUrl}/api/search/preview`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        market: "US",
+        sellerType: "dealer",
+        make: "Mazda",
+        model: "CX-5",
+        price: [30_000, 20_000],
+        page: 1,
+      }),
+    });
+    expect(response.status).toBe(400);
+    expect(database.getCostEstimates()).toHaveLength(before);
+
+    const fifthPage = await fetch(`${baseUrl}/api/search/preview`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        market: "US",
+        sellerType: "dealer",
+        make: "Mazda",
+        model: "CX-5",
+        page: 5,
+      }),
+    });
+    expect(fifthPage.status).toBe(400);
+    expect(database.getCostEstimates()).toHaveLength(before);
   });
 });

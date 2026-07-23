@@ -28,11 +28,12 @@ const MARKETCHECK_ENDPOINTS: Record<
   },
 };
 
-interface MarketCheckRecord {
+export interface MarketCheckRecord {
   id?: string;
   vin?: string;
   heading?: string;
   price?: number;
+  ref_price?: number;
   miles?: number;
   msrp?: number;
   vdp_url?: string;
@@ -69,9 +70,31 @@ function stableValue(value: unknown): unknown {
 }
 
 export function queryFingerprint(query: SearchQuery): string {
+  // Preferred equipment changes only the local ranking and must not invalidate
+  // an otherwise identical paid provider response.
+  const { preferredFeatures: _preferredFeatures, ...providerQuery } = query;
   return createHash("sha256")
-    .update(JSON.stringify(stableValue(query)))
+    .update(JSON.stringify(stableValue(providerQuery)))
     .digest("hex");
+}
+
+/**
+ * Converts MarketCheck's signed price movement into a positive discount amount
+ * for display and local sorting. Price increases are intentionally not labeled
+ * as drops.
+ */
+export function priceDropAmount(
+  currentPrice: number,
+  referencePrice?: number,
+  signedChange?: number,
+): number | undefined {
+  if (referencePrice !== undefined && Number.isFinite(referencePrice)) {
+    return Math.max(0, referencePrice - currentPrice);
+  }
+  if (signedChange !== undefined && Number.isFinite(signedChange)) {
+    return signedChange < 0 ? Math.abs(signedChange) : 0;
+  }
+  return undefined;
 }
 
 function textField(
@@ -121,7 +144,7 @@ function titleStatus(record: MarketCheckRecord): VehicleListing["condition"]["ti
   return "unknown";
 }
 
-function normalizeListing(
+export function normalizeListing(
   record: MarketCheckRecord,
   fallbackSellerType: SellerType,
 ): VehicleListing | undefined {
@@ -129,7 +152,19 @@ function normalizeListing(
   const make = textField(build, "make");
   const model = textField(build, "model");
   const year = numberField(build, "year");
-  if (!record.id || !make || !model || !year || !record.price) return undefined;
+  // Used-car valuation and mileage sorting must never present an unknown
+  // odometer as zero. Incomplete rows stay out of the comparable pool.
+  if (
+    !record.id ||
+    !make ||
+    !model ||
+    !year ||
+    !record.price ||
+    record.miles === undefined ||
+    !Number.isFinite(record.miles)
+  ) {
+    return undefined;
+  }
 
   const dealer = record.dealer;
   const features = [
@@ -166,11 +201,15 @@ function normalizeListing(
     transmission: textField(build, "transmission"),
     fuelType: textField(build, "fuel_type"),
     price: record.price,
-    miles: record.miles ?? 0,
+    miles: record.miles,
     msrp: record.msrp,
     distanceMiles: record.dist,
     daysOnMarket: record.dom_active ?? record.dom,
-    priceDrop: record.price_change,
+    priceDrop: priceDropAmount(
+      record.price,
+      record.ref_price,
+      record.price_change,
+    ),
     firstSeenAt: record.first_seen_at_date,
     lastSeenAt: record.last_seen_at_date,
     sellerType: fallbackSellerType,
@@ -200,7 +239,10 @@ function range(value?: [number, number]): string | undefined {
   return value ? `${value[0]}-${value[1]}` : undefined;
 }
 
-function buildParameters(query: SearchQuery, apiKey: string): URLSearchParams {
+export function buildParameters(
+  query: SearchQuery,
+  apiKey: string,
+): URLSearchParams {
   const parameters = new URLSearchParams({
     api_key: apiKey,
     append_api_key: "false",
@@ -307,8 +349,9 @@ export class MarketCheckService {
       signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) {
-      const body = (await response.text()).slice(0, 300);
-      throw new Error(`MarketCheck ${response.status}: ${body}`);
+      // Do not echo provider response bodies because they may contain request
+      // diagnostics. The API key must never appear in local UI or logs.
+      throw new Error(`MarketCheck 库存请求失败：HTTP ${response.status}`);
     }
     const payload = (await response.json()) as MarketCheckPayload;
     const listings = (payload.listings ?? [])

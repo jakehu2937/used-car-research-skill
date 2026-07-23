@@ -37,6 +37,8 @@ describe("local valuation", () => {
     expect(completeComparison?.similarity).toBeGreaterThan(
       missingComparison?.similarity ?? 0,
     );
+    expect(completeComparison?.tier).toBeLessThan(missingComparison?.tier ?? 3);
+    expect(missingComparison?.differences).toContain("发动机资料不足");
   });
 
   it("returns data insufficient below the minimum sample", () => {

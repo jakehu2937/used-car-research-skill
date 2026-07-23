@@ -200,8 +200,9 @@ export class MarketCheckEnrichmentService {
       signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) {
-      const body = (await response.text()).slice(0, 300);
-      throw new Error(`MarketCheck ${response.status}: ${body}`);
+      // Keep provider response bodies out of logs in case diagnostics echo
+      // request details. A status code is sufficient for the local handoff.
+      throw new Error(`MarketCheck VIN 请求失败：HTTP ${response.status}`);
     }
     const data = (await response.json()) as unknown;
     const result: EnrichmentResponse = {

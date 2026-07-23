@@ -22,6 +22,10 @@ function knownFieldMatchScore(left?: string, right?: string): number {
   return normalize(left) === normalize(right) ? 1 : 0;
 }
 
+function knownExactMatch(left?: string, right?: string): boolean {
+  return Boolean(left && right && normalize(left) === normalize(right));
+}
+
 function closeness(delta: number, maximum: number): number {
   return Math.max(0, 1 - delta / Math.max(maximum, 1));
 }
@@ -129,10 +133,10 @@ function matchTier(
   const mileageDifference = Math.abs(target.miles - candidate.miles);
   const mileageBase = Math.max(target.miles, 10_000);
   const powertrainMatch =
-    sameIfKnown(target.engine, candidate.engine) &&
-    sameIfKnown(target.drivetrain, candidate.drivetrain) &&
-    sameIfKnown(target.transmission, candidate.transmission);
-  const trimMatch = sameIfKnown(target.trim, candidate.trim);
+    knownExactMatch(target.engine, candidate.engine) &&
+    knownExactMatch(target.drivetrain, candidate.drivetrain) &&
+    knownExactMatch(target.transmission, candidate.transmission);
+  const trimMatch = knownExactMatch(target.trim, candidate.trim);
 
   if (
     yearDifference <= 1 &&
@@ -149,7 +153,9 @@ function matchTier(
   ) {
     return 2;
   }
-  if (yearDifference <= 4 && powertrainMatch) return 3;
+  // Tier 3 is the same-model/year-range fallback. Configuration differences
+  // remain visible in the score and evidence list instead of being assumed.
+  if (yearDifference <= 4) return 3;
   return undefined;
 }
 
@@ -184,7 +190,28 @@ export function compareListing(
   const features = featureSimilarity(target.features, candidate.features);
   const configurationScore =
     trim * 12 + engine * 8 + drivetrain * 6 + transmission * 4 + features * 10;
-  if (trim < 1) differences.push("配置级别不同");
+  if (trim < 1) {
+    differences.push(
+      target.trim && candidate.trim ? "配置级别不同" : "配置级别资料不足",
+    );
+  }
+  if (engine < 1) {
+    differences.push(
+      target.engine && candidate.engine ? "发动机不同" : "发动机资料不足",
+    );
+  }
+  if (drivetrain < 1) {
+    differences.push(
+      target.drivetrain && candidate.drivetrain ? "驱动形式不同" : "驱动资料不足",
+    );
+  }
+  if (transmission < 1) {
+    differences.push(
+      target.transmission && candidate.transmission
+        ? "变速箱不同"
+        : "变速箱资料不足",
+    );
+  }
   if (features < 0.7) differences.push("装备匹配度较低");
 
   const yearScore =
