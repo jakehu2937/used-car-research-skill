@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Local secrets and configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Personal runtime data
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+cache/
+reports/
+backups/
+
+# Editor and operating-system files
+.DS_Store
+.idea/
+.vscode/
+
