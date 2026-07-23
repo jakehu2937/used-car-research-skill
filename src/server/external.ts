@@ -32,7 +32,7 @@ async function parseNhtsaResults(
     payload.Message === "Results returned successfully" &&
     Array.isArray(payload.results);
   if (!response.ok && !emptySuccess) {
-    throw new Error(`NHTSA ${label} 请求失败：${response.status}`);
+    throw new Error(`NHTSA ${label} request failed: ${response.status}`);
   }
   return payload.results ?? [];
 }
@@ -60,13 +60,13 @@ export async function getUsdCnyRate(
     "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
     { signal: AbortSignal.timeout(10_000) },
   );
-  if (!response.ok) throw new Error(`ECB 汇率请求失败：${response.status}`);
+  if (!response.ok) throw new Error(`ECB exchange-rate request failed: ${response.status}`);
   const xml = await response.text();
   const usdPerEur = parseEcbRate(xml, "USD");
   const cnyPerEur = parseEcbRate(xml, "CNY");
   const dateMatch = xml.match(/time=['"](\d{4}-\d{2}-\d{2})['"]/);
   if (!usdPerEur || !cnyPerEur || !dateMatch) {
-    throw new Error("ECB 汇率响应缺少 USD、CNY 或日期");
+    throw new Error("The ECB response is missing USD, CNY, or its reference date.");
   }
   const result: ExchangeRate = {
     base: "USD",
@@ -75,7 +75,7 @@ export async function getUsdCnyRate(
     source: "ECB",
     referenceDate: dateMatch[1],
     fetchedAt: new Date().toISOString(),
-    note: "ECB 工作日参考汇率，非实时成交汇率。",
+    note: "ECB working-day reference rate, not a live transaction rate.",
   };
   database.setCache(cacheKey, result);
   return result;

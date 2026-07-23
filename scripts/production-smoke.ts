@@ -37,7 +37,7 @@ async function main(): Promise<void> {
         response.json(),
       ) as Promise<SearchResponse>,
     ]);
-    if (!html.includes("车研所 · Used Car Research")) {
+    if (!html.includes("UCR/01 · Used Car Research")) {
       throw new Error("Built dashboard title was not served");
     }
     if (health.status !== "ok" || demo.listings.length !== 36) {

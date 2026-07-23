@@ -25,8 +25,8 @@ export function compareWithNewPrices(
   current?: NewPriceBreakdown,
 ): PriceComparison {
   const notes = [
-    "原厂 MSRP 是贴纸价，不代表首任车主实际成交价。",
-    "落地价按所填税率和费用估算；各州对优惠、置换和费用的计税方式可能不同。",
+    "Original MSRP is the sticker price, not the first owner's transaction price.",
+    "Out-the-door price uses the entered tax rate and fees. States treat incentives, trade-ins, and fees differently.",
   ];
 
   const configured = (value?: NewPriceBreakdown): number | undefined => {

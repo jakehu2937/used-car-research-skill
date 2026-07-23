@@ -273,32 +273,32 @@ export function buildSourceLaunchers(query: SearchQuery): SearchResponse["source
     {
       name: "CARFAX",
       url: "https://www.carfax.com/Used-Cars-For-Sale_f3",
-      note: "在原站继续筛选；本工具不抓取该站。",
+      note: "Continue filtering on the source site. This tool does not scrape it.",
     },
     {
       name: "CarMax",
       url: `https://www.carmax.com/cars/${make}/${model}`,
-      note: "参数化入口，结果与库存可能随时变化。",
+      note: "Parameterized source link; inventory and results may change.",
     },
     {
       name: "Cars.com",
       url: `https://www.cars.com/shopping/results/?stock_type=used&makes[]=${make}&maximum_distance=${radius}&zip=${zip}`,
-      note: "在原站核对车型、价格与配置。",
+      note: "Verify model, price, and equipment on the source site.",
     },
     {
       name: "Autotrader",
       url: "https://www.autotrader.com/cars-for-sale/advanced-search",
-      note: "高级搜索入口；本工具不自动抓取。",
+      note: "Advanced search entry point. This tool does not scrape it.",
     },
     {
       name: "CarGurus",
       url: "https://www.cargurus.com/Cars/forsale",
-      note: "原站搜索入口。",
+      note: "Source marketplace search.",
     },
     {
       name: "TrueCar",
       url: "https://www.truecar.com/used-cars-for-sale/",
-      note: "原站搜索入口。",
+      note: "Source marketplace search.",
     },
   ];
 }
@@ -337,10 +337,10 @@ export class MarketCheckService {
     const apiKey = await getMarketCheckKey();
     if (!apiKey) {
       throw new Error(
-        "尚未配置 MarketCheck API Key。请在设置页保存到 macOS Keychain。",
+        "MarketCheck API key is not configured. Save it to macOS Keychain in Cost & Settings.",
       );
     }
-    if (!costPreviewId) throw new Error("缺少费用确认");
+    if (!costPreviewId) throw new Error("Cost approval is missing.");
     this.costGate.consume(costPreviewId, endpoint.costEndpoint, 1, fingerprint);
     const url = new URL(endpoint.url);
     url.search = buildParameters(query, apiKey).toString();
@@ -351,7 +351,7 @@ export class MarketCheckService {
     if (!response.ok) {
       // Do not echo provider response bodies because they may contain request
       // diagnostics. The API key must never appear in local UI or logs.
-      throw new Error(`MarketCheck 库存请求失败：HTTP ${response.status}`);
+      throw new Error(`MarketCheck inventory request failed: HTTP ${response.status}`);
     }
     const payload = (await response.json()) as MarketCheckPayload;
     const listings = (payload.listings ?? [])
@@ -363,7 +363,7 @@ export class MarketCheckService {
       page: query.page,
       pageSize: 50,
       cached: false,
-      loadedScopeLabel: `当前第 ${query.page} 页，共加载 ${listings.length} 条；排序仅作用于已加载结果`,
+      loadedScopeLabel: `Page ${query.page} · ${listings.length} listings loaded · sorting applies only to loaded results`,
       sourceLaunchers: buildSourceLaunchers(query),
     };
     this.database.setCache(fingerprint, result);

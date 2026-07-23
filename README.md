@@ -1,103 +1,197 @@
-# 车研所 · Used Car Research Skill
+# UCR/01 — Used Car Research
 
-一个私人、本地优先的 Codex Skill 和可视化控制台，用于美国二手车搜索、筛选、新旧车价格对比、市场估值、贬值曲线、车型研究与改装规划。数据模型已预留中国市场，但 V1 不会抓取未经授权的中国车源。
+**A local-first Codex Skill and research cockpit for buying a used car with evidence, not guesswork.**
 
-GitHub 交付位于私有仓库 [`jakehu2937/used-car-research-skill`](https://github.com/jakehu2937/used-car-research-skill)，功能变更通过 [Draft PR #1](https://github.com/jakehu2937/used-car-research-skill/pull/1) 审阅，未自动合并 `main`。
+[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-111111?style=flat-square&logo=nodedotjs)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-111111?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-111111?style=flat-square&logo=react)](https://react.dev/)
+[![Local-first](https://img.shields.io/badge/data-local--first-ef3e2f?style=flat-square)](#privacy-by-default)
 
-## 现在能做什么
+![UCR/01 inventory research cockpit](docs/screenshots/inventory.png)
 
-- 使用 MarketCheck 搜索经销商、私人卖家和拍卖车源；每次最多50条，最多加载4页。
-- 所有搜索先显示公开单价和最高费用，用户确认后才会调用。
-- 同一查询缓存24小时；筛选、排序、估值和图表均在本地完成。
-- 通过内置36条演示车源，在没有 API Key 时完整体验；演示数据不会写入正式库存。
-- 支持必须/偏好配置筛选、两级自定义排序，以及最多4辆车的横向配置对比。
-- 收藏与挂牌轨迹保存在本机；再次发现同一 VIN 时自动刷新收藏中的价格和资料。
-- 计算相似配置、相似车况车辆的加权市场中位价、P25–P75区间和偏高/偏低金额。
-- 对比二手车售价、当年原厂配置价、当前同等配置新车价和估算落地价。
-- 生成横截面车型贬值曲线，并单独保存目标 VIN 的本地挂牌轨迹。
-- 免费查询 ECB USD/CNY 参考汇率及 NHTSA 召回、投诉。
-- 为 Codex 生成带适配、证据、EPA/CARB 和专业安装门禁的改装研究任务。
+UCR/01 brings live US used-car inventory, local comparison tools, defensible valuation, depreciation estimates, ownership evidence, and modification research into one focused workflow. It runs on your Mac, stores personal data locally, and blocks every paid automotive-data call until you approve its maximum estimated cost.
 
-## 快速开始
+> Status: US-first working prototype. The China market contract is reserved, but no unauthorized Chinese marketplace is connected.
 
-要求：macOS、Node.js 22 或更高版本。
+## Why this exists
+
+Shopping sites are optimized to sell listings. UCR/01 is optimized to help a buyer make a decision:
+
+- search once, then filter and sort the loaded inventory locally;
+- compare asking price with original configured MSRP and a current equivalent new vehicle;
+- estimate fair value from transparent comparable-vehicle rules;
+- distinguish official defects, repeated owner reports, and isolated anecdotes;
+- plan OEM and aftermarket upgrades with fitment, warranty, safety, EPA, and CARB evidence;
+- see the maximum data fee before any MarketCheck call is made.
+
+## What works today
+
+- **Inventory search:** MarketCheck dealer, private-party, and auction inventory; 50 results per page and up to four pages.
+- **Zero-call exploration:** 36 built-in demo listings exercise the complete product without an API key.
+- **Local decision tools:** required-feature filtering, preferred-feature scoring, two-level custom sorting, favorites, and four-vehicle comparison.
+- **Valuation:** VIN deduplication, MAD outlier removal, tiered comparables, similarity-squared weighting, weighted median, P25–P75 range, market percentile, and negotiation guidance.
+- **Depreciation:** cross-sectional model curves plus a separate, honest local asking-price history for each VIN.
+- **Used vs. new:** original configured MSRP, current equivalent new MSRP, incentives, taxes, fees, and estimated out-the-door price remain separate.
+- **Ownership evidence:** free ECB USD/CNY reference rates and free NHTSA recall and complaint lookups.
+- **Research briefs:** ready-to-copy Codex briefs for forums, long-term ownership, repairs, OEM pricing, and street-legal modification planning.
+- **Privacy and cost control:** macOS Keychain for the API key, local SQLite for personal state, 24-hour query caching, and single-use cost approvals.
+
+## Product tour
+
+| Evidence-led valuation | Ownership research |
+|---|---|
+| ![Comparable valuation and depreciation](docs/screenshots/valuation.png) | ![Recall and ownership evidence](docs/screenshots/ownership.png) |
+
+<p align="center">
+  <img src="docs/screenshots/mobile.png" width="320" alt="Responsive UCR/01 mobile inventory view" />
+</p>
+
+## Product principles
+
+1. **Unknown stays unknown.** Missing accident data never becomes “accident-free.”
+2. **Evidence has a grade.** A forum post is a lead; repeated reports and official records carry more weight.
+3. **Prices keep their meaning.** Asking price, MSRP, transaction price, predicted price, and out-the-door price are never blended.
+4. **Paid calls are explicit.** Cache hits, sorting, valuation, comparison, and charting add no MarketCheck calls.
+5. **Local data stays local.** Keys, favorites, searches, caches, reports, and SQLite files are excluded from Git.
+
+## Cost model
+
+MarketCheck Free is currently advertised as **$0/month plus data fees**. Its 500 monthly calls are a quota, not 500 free data calls. Public rates below are snapshots; your MarketCheck account and contract control the final bill.
+
+| Call | Public rate | Default behavior |
+|---|---:|---|
+| Dealer inventory | $0.002 | One approved call loads up to 50 listings |
+| Private-party inventory | $0.010 | Separate endpoint and approval |
+| Auction inventory | $0.008 | Separate endpoint and approval |
+| VIN History | $0.006/VIN | Local listing history is preferred first |
+| NeoVIN | $0.080/VIN | Free sticker and OEM evidence are preferred |
+| Price Premium | $0.090/VIN | Optional external valuation and comparables |
+| Premium Plus | $0.130/VIN | Build, valuation, and comparables in one call |
+
+See [the maintained cost snapshot](references/COSTS.md) and [MarketCheck pricing](https://www.marketcheck.com/apis/pricing/).
+
+## Quick start
+
+Requirements: macOS and Node.js 22 or newer.
 
 ```bash
+git clone https://github.com/jakehu2937/used-car-research-skill.git
+cd used-car-research-skill
 npm install
 npm run dev
 ```
 
-打开 [http://127.0.0.1:5173](http://127.0.0.1:5173)。首次使用建议点击“加载演示数据”。
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173), then choose **Explore demo**.
 
-生产构建与本地运行：
+For a production build:
 
 ```bash
 npm run build
 npm start
 ```
 
-打开 [http://127.0.0.1:8787](http://127.0.0.1:8787)。
+Open [http://127.0.0.1:8787](http://127.0.0.1:8787).
 
-## 配置 MarketCheck
+## Add MarketCheck
 
-1. 在 MarketCheck 创建 API Key 并核对账户实际合同。
-2. 打开控制台的“费用与设置”。
-3. 将 Key 保存到 macOS Keychain。
+1. Create a MarketCheck API key and review the contract attached to your account.
+2. Open **Cost & Settings** in UCR/01.
+3. Save the key to macOS Keychain.
 
-Key 不会写入 `.env`、SQLite、日志或 Git。也可在一次性的终端会话中使用 `MARKETCHECK_API_KEY` 环境变量。
+The key is never written to `.env`, SQLite, URLs, logs, or Git. A one-session `MARKETCHECK_API_KEY` environment variable is also supported.
 
-MarketCheck Free 方案当前为月费 `$0` 加数据费；500次/月是调用额度。当前公开数据费快照见 [references/COSTS.md](references/COSTS.md)，最终以账户合同为准。
-
-## 使用 Codex Skill
-
-在 Codex 中打开本仓库，直接说：
-
-- “搜索 Seattle 100英里内 2022–2024 Mazda CX-5，先预览费用。”
-- “用已加载车源评估这辆 VIN，告诉我偏高还是偏低。”
-- “对比当年原厂配置价和当前同配置新车落地价。”
-- “研究这款车的召回、通病、维修建议和论坛长期口碑。”
-- “按3000美元预算做 OEM、优质副厂和性价比副厂改装方案。”
-
-Codex 会先读取 [SKILL.md](SKILL.md)，遵守费用、证据、合规和隐私门禁。
-
-将当前仓库注册为个人 Codex Skill：
+## Install the Codex Skill
 
 ```bash
 npm run skill:install
 npm run skill:status
 ```
 
-安装使用安全链接，因此 Skill 始终读取当前仓库的最新版本；发现已有同名 Skill 时会先创建时间戳备份。
+Then ask Codex:
 
-## 验证
+```text
+Search for 2022–2024 Mazda CX-5 listings within 100 miles of Seattle.
+Preview the MarketCheck cost before making any call.
+```
+
+```text
+Use the loaded inventory to value this VIN. Show the comparable set,
+price difference, confidence, and the reasons behind the estimate.
+```
+
+```text
+Research recalls, TSBs, repeated owner reports, repair advice, and
+street-legal OEM / aftermarket upgrades for this exact build.
+```
+
+Codex reads [SKILL.md](SKILL.md) before working and follows the project’s evidence, cost, privacy, and compliance gates.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["React research cockpit"] --> API["Local Express API"]
+  API --> DB["Local SQLite"]
+  API --> KC["macOS Keychain"]
+  API --> FREE["ECB + NHTSA"]
+  API --> GATE{"Cost preview<br/>and approval"}
+  GATE --> MC["MarketCheck"]
+  API --> ENGINE["Local valuation,<br/>sorting, pricing"]
+  SKILL["Codex Skill"] --> UI
+  SKILL --> WEB["OEM, regulator,<br/>forum research"]
+```
+
+## Validation
+
+The default suite uses fixtures and temporary databases. It never calls MarketCheck.
 
 ```bash
 npm run check
 ```
 
-默认测试只使用固定样例和内存数据库，不会调用 MarketCheck。实时付费测试不在默认脚本中。
+The check runs:
 
-免费公共数据实时验证：
+- unit and API tests;
+- TypeScript validation and production build;
+- an isolated production smoke test;
+- a tracked-file secret and personal-data scan.
+
+Free public-data smoke test:
 
 ```bash
 npm run smoke:public
 ```
 
-该命令只访问 ECB 和 NHTSA，输出中会明确显示 `paidCalls: 0`。
+It calls only ECB and NHTSA and reports `paidCalls: 0`.
 
-## 数据与隐私
+## Privacy by default
 
-- 个人收藏、查询缓存、费用记录和挂牌快照保存在 `data/used-car.sqlite`。
-- `data/`、报告、缓存、API Key 和构建产物均已排除在 Git 之外。
-- CARFAX、CarMax、Cars.com、Autotrader、CarGurus、TrueCar 仅作为原站搜索入口，不自动抓取。
-- 估值结论基于挂牌样本和公开证据，不能替代产权报告、独立车检、保险报价或法律意见。
+Personal favorites, cached searches, cost events, and VIN observations live in `data/used-car.sqlite`. The entire `data/` directory, caches, reports, credentials, and build artifacts are ignored by Git.
 
-## 目录
+CARFAX, CarMax, Cars.com, Autotrader, CarGurus, and TrueCar are source links only. UCR/01 does not scrape, mirror, or bypass access controls on those sites.
 
-- `SKILL.md`：Codex 项目 Skill 与长期项目状态。
-- `dashboard/`：React 本地控制台。
-- `src/server/`：本地 API、SQLite、Keychain 和第三方适配器。
-- `src/shared/`：数据合同、估值、贬值和价格算法。
-- `references/`：数据源、费用和证据规则。
-- `tests/`：无付费调用的自动化验证。
-- `scripts/`：Keychain 与安全自检工具。
+Valuation is decision support based on asking-price samples and available evidence. It does not replace a title report, independent pre-purchase inspection, insurance quote, or legal advice.
+
+## Repository map
+
+```text
+SKILL.md           Codex workflow, project rules, and current status
+dashboard/         React research cockpit
+src/server/        Local API, SQLite, Keychain, and data adapters
+src/shared/        Contracts, sorting, pricing, valuation, depreciation
+references/        Data-source, cost, API, and evidence policies
+tests/             Zero-paid-call automated tests
+scripts/           Installation, Keychain, smoke, and security utilities
+```
+
+## Roadmap
+
+- Authorized China-market adapters and CNY-native comparisons.
+- VIN-specific window-sticker discovery and more OEM price-source adapters.
+- Better historical MSRP coverage across model generations.
+- Exportable vehicle dossiers with evidence links and buyer checklists.
+- Optional self-hosted deployment that keeps personal data and credentials private.
+
+## Contributing
+
+Issues and focused pull requests are welcome. Please preserve the cost gate, evidence rules, local-first privacy model, and the zero-paid-call default test suite.

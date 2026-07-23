@@ -55,7 +55,7 @@ function conditionSimilarity(
     checks.push([
       targetCondition.titleStatus === candidateCondition.titleStatus,
       true,
-      "产权状态不同",
+      "Different title status",
     ]);
   }
   if (
@@ -65,7 +65,7 @@ function conditionSimilarity(
     checks.push([
       targetCondition.accidentReported === candidateCondition.accidentReported,
       true,
-      "事故披露不同",
+      "Different accident disclosure",
     ]);
   }
   if (
@@ -75,7 +75,7 @@ function conditionSimilarity(
     checks.push([
       targetCondition.certified === candidateCondition.certified,
       true,
-      "CPO 状态不同",
+      "Different CPO status",
     ]);
   }
   if (
@@ -85,7 +85,7 @@ function conditionSimilarity(
     checks.push([
       Math.abs(targetCondition.ownerCount - candidateCondition.ownerCount) <= 1,
       true,
-      "车主数量差异",
+      "Different owner count",
     ]);
   }
   if (
@@ -95,13 +95,13 @@ function conditionSimilarity(
     checks.push([
       targetCondition.serviceRecords === candidateCondition.serviceRecords,
       true,
-      "保养记录披露不同",
+      "Different maintenance-record disclosure",
     ]);
   }
 
   const coverage = checks.length / 5;
   if (checks.length === 0) {
-    return { score: 0.5, coverage: 0, differences: ["车况资料不足"] };
+    return { score: 0.5, coverage: 0, differences: ["Insufficient condition evidence"] };
   }
   const passed = checks.filter(([match]) => match).length;
   return {
@@ -192,27 +192,27 @@ export function compareListing(
     trim * 12 + engine * 8 + drivetrain * 6 + transmission * 4 + features * 10;
   if (trim < 1) {
     differences.push(
-      target.trim && candidate.trim ? "配置级别不同" : "配置级别资料不足",
+      target.trim && candidate.trim ? "Different trim" : "Insufficient trim evidence",
     );
   }
   if (engine < 1) {
     differences.push(
-      target.engine && candidate.engine ? "发动机不同" : "发动机资料不足",
+      target.engine && candidate.engine ? "Different engine" : "Insufficient engine evidence",
     );
   }
   if (drivetrain < 1) {
     differences.push(
-      target.drivetrain && candidate.drivetrain ? "驱动形式不同" : "驱动资料不足",
+      target.drivetrain && candidate.drivetrain ? "Different drivetrain" : "Insufficient drivetrain evidence",
     );
   }
   if (transmission < 1) {
     differences.push(
       target.transmission && candidate.transmission
-        ? "变速箱不同"
-        : "变速箱资料不足",
+        ? "Different transmission"
+        : "Insufficient transmission evidence",
     );
   }
-  if (features < 0.7) differences.push("装备匹配度较低");
+  if (features < 0.7) differences.push("Low equipment match");
 
   const yearScore =
     closeness(Math.abs(target.year - candidate.year), tier === 3 ? 5 : 3) * 10;
@@ -352,11 +352,11 @@ export function valueListing(
       sampleSize: included.length,
       excludedOutliers: excluded,
       confidence: "insufficient",
-      recommendation: "数据不足",
+      recommendation: "Insufficient data",
       drivers: [],
       warnings: [
-        "有效可比车少于 8 辆，无法形成稳健价格结论。",
-        "车况字段缺失时不能推断为无事故或清洁产权。",
+        "Fewer than eight valid comparables; no robust price conclusion is available.",
+        "Missing condition fields cannot be interpreted as accident-free or clean-title.",
       ],
       comparables: included,
     };
@@ -384,25 +384,25 @@ export function valueListing(
   else if (included.length >= 15) confidence = "medium";
 
   let recommendation: ValuationReport["recommendation"];
-  if (target.price < lower) recommendation = "值得优先核验";
-  else if (target.price <= marketMedian) recommendation = "价格合理";
-  else if (target.price <= upper) recommendation = "具有议价空间";
-  else recommendation = "价格偏高";
+  if (target.price < lower) recommendation = "Prioritize verification";
+  else if (target.price <= marketMedian) recommendation = "Fairly priced";
+  else if (target.price <= upper) recommendation = "Negotiation opportunity";
+  else recommendation = "Overpriced";
 
   const comparableMiles = median(included.map((item) => item.listing.miles));
   const drivers = [
     target.miles < comparableMiles
-      ? `目标车里程比可比车中位数低 ${Math.round(comparableMiles - target.miles).toLocaleString()} 英里`
-      : `目标车里程比可比车中位数高 ${Math.round(target.miles - comparableMiles).toLocaleString()} 英里`,
-    `最严格的一级可比车 ${included.filter((item) => item.tier === 1).length} 辆`,
-    `可比车况字段平均覆盖率 ${Math.round(conditionCoverage * 100)}%`,
+      ? `Target mileage is ${Math.round(comparableMiles - target.miles).toLocaleString()} miles below the comparable median`
+      : `Target mileage is ${Math.round(target.miles - comparableMiles).toLocaleString()} miles above the comparable median`,
+    `${included.filter((item) => item.tier === 1).length} strict tier-one comparables`,
+    `Comparable condition evidence averages ${Math.round(conditionCoverage * 100)}% coverage`,
   ];
   const warnings = [];
   if (conditionCoverage < 0.7) {
-    warnings.push("车况证据覆盖不足，区间不能代替第三方车检和历史报告。");
+    warnings.push("Condition evidence is incomplete. This range cannot replace an independent inspection and history report.");
   }
   if (target.price < weightedQuantile(weighted, 0.1)) {
-    warnings.push("价格显著低于市场，应优先核验产权、事故、机械状况和车源真实性。");
+    warnings.push("The price is materially below market. Verify title, accident history, mechanical condition, and listing authenticity first.");
   }
 
   return {
@@ -473,9 +473,9 @@ export function buildDepreciationCurve(
     totalSampleSize,
     confidence,
     notes: [
-      "曲线使用不同年款当前挂牌价的横截面估算，不代表单一 VIN 的真实历年价格。",
-      "每个点至少包含 5 辆车；缺失年份不会被补造。",
-      "价格采用名义货币，未进行通胀调整，也未强制单调下降。",
+      "The curve is a cross-sectional estimate from current asking prices across model years, not one VIN's actual historical value.",
+      "Every point contains at least five vehicles. Missing years are never fabricated.",
+      "Values are nominal, not inflation-adjusted, and the curve is not forced to decline.",
     ],
   };
 }

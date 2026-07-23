@@ -18,7 +18,7 @@ describe("CostGate", () => {
     expect(consumed.maximumCostUsd).toBeCloseTo(0.002);
     expect(() =>
       gate.consume(preview.id, "inventory", 1, "query-a"),
-    ).toThrowError(/已被使用/);
+    ).toThrowError(/already been used/);
     database.close();
   });
 
@@ -30,7 +30,7 @@ describe("CostGate", () => {
 
     expect(() =>
       gate.consume(preview.id, "price_premium_plus", 1, "vin-a"),
-    ).toThrowError(/不一致/);
+    ).toThrowError(/does not match/);
     database.close();
   });
 });

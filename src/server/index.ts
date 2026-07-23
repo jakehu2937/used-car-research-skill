@@ -28,12 +28,12 @@ import { MarketCheckService } from "./marketcheck";
 const orderedIntegerRange = z
   .tuple([z.number().int(), z.number().int()])
   .refine(([minimum, maximum]) => minimum <= maximum, {
-    message: "区间最低值不能大于最高值",
+    message: "Range minimum cannot exceed its maximum.",
   });
 const orderedPositiveRange = z
   .tuple([z.number().nonnegative(), z.number().positive()])
   .refine(([minimum, maximum]) => minimum <= maximum, {
-    message: "区间最低值不能大于最高值",
+    message: "Range minimum cannot exceed its maximum.",
   });
 
 const searchSchema = z.object({
@@ -64,7 +64,7 @@ const enrichmentSchema = z.object({
     .trim()
     .transform((value) => value.toUpperCase())
     .refine((value) => /^[A-HJ-NPR-Z0-9]{17}$/.test(value), {
-      message: "VIN 必须为有效17位字符且不能包含 I、O、Q",
+      message: "VIN must contain 17 valid characters and cannot include I, O, or Q.",
     }),
   miles: z.number().nonnegative().optional(),
   zip: z.string().trim().regex(/^\d{5}$/).optional(),
@@ -79,7 +79,7 @@ function requireListing(value: unknown): VehicleListing {
     typeof (value as VehicleListing).id !== "string" ||
     typeof (value as VehicleListing).price !== "number"
   ) {
-    throw new Error("车辆数据格式不完整");
+    throw new Error("Vehicle data is incomplete.");
   }
   return value as VehicleListing;
 }
@@ -132,7 +132,7 @@ export function createApp(database = new LocalDatabase()): express.Express {
       const estimate = costGate.create(
         preview.endpoint,
         1,
-        `${query.make} ${query.model} 第 ${query.page} 页（最多 50 条）`,
+        `${query.make} ${query.model} · page ${query.page} · up to 50 listings`,
         preview.fingerprint,
       );
       response.json({ cached: false, estimate });
@@ -144,7 +144,7 @@ export function createApp(database = new LocalDatabase()): express.Express {
   app.post("/api/costs/:id/confirm", (request, response, next) => {
     try {
       if (request.body?.confirm !== true) {
-        response.status(400).json({ error: "需要显式确认费用" });
+        response.status(400).json({ error: "Explicit cost confirmation is required." });
         return;
       }
       response.json(costGate.confirm(request.params.id));
@@ -212,7 +212,7 @@ export function createApp(database = new LocalDatabase()): express.Express {
       page: 1,
       pageSize: 50,
       cached: true,
-      loadedScopeLabel: `内置演示数据 ${listings.length} 条；不会产生外部调用`,
+      loadedScopeLabel: `${listings.length} built-in demo listings · no external calls`,
       sourceLaunchers: [],
     });
   });
@@ -296,7 +296,7 @@ export function createApp(database = new LocalDatabase()): express.Express {
       const make = String(request.query.make ?? "");
       const model = String(request.query.model ?? "");
       if (!Number.isInteger(year) || !make || !model) {
-        response.status(400).json({ error: "year、make、model 为必填项" });
+        response.status(400).json({ error: "Year, make, and model are required." });
         return;
       }
       response.json(await getNhtsaResearch(database, year, make, model));
@@ -313,7 +313,7 @@ export function createApp(database = new LocalDatabase()): express.Express {
     try {
       const evidence = request.body as Evidence;
       if (!evidence?.id || !evidence.url || !evidence.tier) {
-        throw new Error("证据记录缺少 id、url 或 tier");
+        throw new Error("Evidence record is missing id, URL, or tier.");
       }
       database.saveEvidence(evidence);
       response.status(201).json(evidence);
@@ -337,7 +337,7 @@ export function createApp(database = new LocalDatabase()): express.Express {
       response: Response,
       _next: NextFunction,
     ) => {
-      const message = error instanceof Error ? error.message : "未知错误";
+      const message = error instanceof Error ? error.message : "Unknown error.";
       const status =
         error instanceof z.ZodError
           ? 400

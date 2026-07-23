@@ -36,7 +36,7 @@ export function buildDemoListings(): VehicleListing[] {
         vin: `DEMO${year}${String(index).padStart(2, "0")}CX5VIN`,
         market: "US",
         currency: "USD",
-        source: "内置演示数据",
+        source: "Built-in demo data",
         heading: `${year} Mazda CX-5 Touring AWD`,
         make: "Mazda",
         model: "CX-5",

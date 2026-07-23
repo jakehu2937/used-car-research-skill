@@ -107,11 +107,11 @@ export interface ComparableVehicle {
 }
 
 export type ValuationRecommendation =
-  | "值得优先核验"
-  | "价格合理"
-  | "具有议价空间"
-  | "价格偏高"
-  | "数据不足";
+  | "Prioritize verification"
+  | "Fairly priced"
+  | "Negotiation opportunity"
+  | "Overpriced"
+  | "Insufficient data";
 
 export interface ValuationReport {
   targetId: string;

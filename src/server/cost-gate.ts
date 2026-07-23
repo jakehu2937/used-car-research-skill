@@ -65,7 +65,7 @@ export class CostGate {
     const estimate = this.require(id);
     this.ensureFresh(estimate);
     if (estimate.consumed) {
-      throw new CostGateError("费用确认已被使用", "ALREADY_CONSUMED");
+      throw new CostGateError("This cost approval has already been used.", "ALREADY_CONSUMED");
     }
     estimate.confirmed = true;
     this.database.saveCostEstimate(estimate);
@@ -81,17 +81,17 @@ export class CostGate {
     const estimate = this.require(id);
     this.ensureFresh(estimate);
     if (!estimate.confirmed) {
-      throw new CostGateError("必须先确认本次费用", "NOT_CONFIRMED");
+      throw new CostGateError("Confirm this call cost before continuing.", "NOT_CONFIRMED");
     }
     if (estimate.consumed) {
-      throw new CostGateError("费用确认已被使用", "ALREADY_CONSUMED");
+      throw new CostGateError("This cost approval has already been used.", "ALREADY_CONSUMED");
     }
     if (
       estimate.endpoint !== endpoint ||
       estimate.calls !== calls ||
       estimate.fingerprint !== fingerprint
     ) {
-      throw new CostGateError("费用确认与实际请求不一致", "MISMATCH");
+      throw new CostGateError("The cost approval does not match this request.", "MISMATCH");
     }
     estimate.consumed = true;
     this.database.saveCostEstimate(estimate);
@@ -104,14 +104,14 @@ export class CostGate {
 
   private require(id: string): CostEstimate {
     const estimate = this.database.getCostEstimate(id);
-    if (!estimate) throw new CostGateError("费用预览不存在", "NOT_FOUND");
+    if (!estimate) throw new CostGateError("Cost preview not found.", "NOT_FOUND");
     return estimate;
   }
 
   private ensureFresh(estimate: CostEstimate): void {
     const ageMs = Date.now() - new Date(estimate.createdAt).getTime();
     if (ageMs > 15 * 60_000) {
-      throw new CostGateError("费用预览已过期，请重新确认", "EXPIRED");
+      throw new CostGateError("This cost preview expired. Preview and confirm again.", "EXPIRED");
     }
   }
 }

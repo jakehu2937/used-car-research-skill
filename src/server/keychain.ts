@@ -29,9 +29,9 @@ export async function getMarketCheckKey(): Promise<string | undefined> {
 
 export async function saveMarketCheckKey(key: string): Promise<void> {
   if (process.platform !== "darwin") {
-    throw new Error("当前系统不支持 macOS Keychain，请使用 MARKETCHECK_API_KEY");
+    throw new Error("macOS Keychain is unavailable. Use MARKETCHECK_API_KEY for this session.");
   }
-  if (key.trim().length < 8) throw new Error("API Key 长度不合法");
+  if (key.trim().length < 8) throw new Error("The API key is too short.");
   await execFileAsync("security", [
     "add-generic-password",
     "-U",

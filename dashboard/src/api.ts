@@ -13,7 +13,7 @@ export async function api<T>(
     error?: string;
   };
   if (!response.ok) {
-    throw new Error(payload.error || `请求失败：${response.status}`);
+    throw new Error(payload.error || `Request failed: ${response.status}`);
   }
   return payload as T;
 }

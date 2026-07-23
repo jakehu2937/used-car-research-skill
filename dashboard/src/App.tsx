@@ -94,7 +94,7 @@ const MONEY = new Intl.NumberFormat("en-US", {
 });
 
 function money(value?: number): string {
-  return value === undefined ? "待核实" : MONEY.format(value);
+  return value === undefined ? "Pending" : MONEY.format(value);
 }
 
 function number(value?: number): string {
@@ -181,7 +181,7 @@ export function App() {
         if (!stored.length) return;
         setListings(stored);
         setSelected((current) => current ?? stored[0]);
-        setMessage(`已恢复本机保存的 ${stored.length} 条车源记录。`);
+        setMessage(`Restored ${stored.length} locally saved listings.`);
       })
       .catch(() => undefined);
     void refreshFavorites();
@@ -215,9 +215,9 @@ export function App() {
       const result = await api<SearchResponse>("/api/demo/listings");
       setSearchMeta(result);
       mergeListings(result.listings, true);
-      setMessage("已载入演示数据，未产生任何外部调用。");
+      setMessage("Demo inventory loaded. No external calls were made.");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "演示数据加载失败");
+      setError(caught instanceof Error ? caught.message : "Could not load demo inventory.");
     } finally {
       setBusy(false);
     }
@@ -226,7 +226,7 @@ export function App() {
   async function previewSearch(nextQuery: SearchQuery) {
     if (!keyConfigured) {
       setView("costs");
-      setError("请先在“费用与设置”中保存 MarketCheck API Key，或使用演示数据。");
+      setError("Add a MarketCheck API key in Cost & Settings, or explore the demo inventory.");
       return;
     }
     setBusy(true);
@@ -246,7 +246,7 @@ export function App() {
         setCostModal(preview.estimate);
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "费用预览失败");
+      setError(caught instanceof Error ? caught.message : "Could not preview the call cost.");
     } finally {
       setBusy(false);
     }
@@ -269,11 +269,11 @@ export function App() {
       setLastExecutedQuery(nextQuery);
       setMessage(
         result.cached
-          ? "已使用24小时本地缓存，新增调用 0 次。"
-          : `已加载第 ${result.page} 页，每页最多50条。`,
+          ? "Served from the 24-hour local cache. 0 new calls."
+          : `Loaded page ${result.page}, up to 50 listings.`,
       );
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "搜索失败");
+      setError(caught instanceof Error ? caught.message : "Search failed.");
     } finally {
       setBusy(false);
     }
@@ -292,7 +292,7 @@ export function App() {
       setPendingQuery(undefined);
       await executeSearch(queryToRun, costModal.id);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "费用确认失败");
+      setError(caught instanceof Error ? caught.message : "Could not confirm the call cost.");
       setBusy(false);
     }
   }
@@ -316,7 +316,7 @@ export function App() {
     setCompareKeys((current) => {
       if (current.includes(key)) return current.filter((item) => item !== key);
       if (current.length >= 4) {
-        setError("横向对比最多选择4辆车，请先移除一辆。");
+        setError("You can compare up to four vehicles. Remove one before adding another.");
         return current;
       }
       return [...current, key];
@@ -324,64 +324,67 @@ export function App() {
   }
 
   const navigation: Array<{ id: View; label: string; caption: string }> = [
-    { id: "search", label: "搜车", caption: "聚合与筛选" },
-    { id: "favorites", label: "收藏", caption: "持续跟踪" },
-    { id: "compare", label: "估值", caption: "新车价与贬值" },
-    { id: "research", label: "车型研究", caption: "召回、口碑、通病" },
-    { id: "mods", label: "改装规划", caption: "合规与适配" },
-    { id: "costs", label: "费用与设置", caption: "调用透明" },
+    { id: "search", label: "Inventory", caption: "Search & filter" },
+    { id: "favorites", label: "Watchlist", caption: "Track candidates" },
+    { id: "compare", label: "Valuation", caption: "Price & depreciation" },
+    { id: "research", label: "Ownership", caption: "Recalls & evidence" },
+    { id: "mods", label: "Build Planner", caption: "Fitment & compliance" },
+    { id: "costs", label: "Cost & Settings", caption: "Calls under control" },
   ];
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">CR</span>
+          <span className="brand-mark">01</span>
           <div>
-            <strong>车研所</strong>
-            <small>USED CAR RESEARCH</small>
+            <strong>UCR/</strong>
+            <small>USED CAR INTELLIGENCE</small>
           </div>
         </div>
         <nav>
-          {navigation.map((item) => (
+          {navigation.map((item, index) => (
             <button
               key={item.id}
               className={view === item.id ? "nav-item active" : "nav-item"}
               onClick={() => setView(item.id)}
             >
-              <span>{item.label}</span>
-              <small>{item.caption}</small>
+              <span className="nav-index">{String(index + 1).padStart(2, "0")}</span>
+              <span className="nav-copy">
+                <strong>{item.label}</strong>
+                <small>{item.caption}</small>
+              </span>
             </button>
           ))}
         </nav>
         <div className="sidebar-status">
           <span className={keyConfigured ? "status-dot online" : "status-dot"} />
           <div>
-            <strong>{keyConfigured ? "数据源已就绪" : "演示模式"}</strong>
-            <small>{keyConfigured ? "MarketCheck Key 已存入钥匙串" : "未配置付费数据源"}</small>
+            <strong>{keyConfigured ? "Live data ready" : "Demo mode"}</strong>
+            <small>{keyConfigured ? "MarketCheck key in Keychain" : "No paid source configured"}</small>
           </div>
         </div>
         <div className="market-note">
           <span>V1</span>
-          <p>美国全国市场</p>
-          <small>中国适配层已预留，接入前需完成授权核验。</small>
+          <p>United States · V1</p>
+          <small>China-ready contracts. Authorized sources are still required.</small>
         </div>
       </aside>
 
       <main>
         <header className="topbar">
           <div>
-            <p className="eyebrow">LOCAL-FIRST · PRIVATE BY DESIGN</p>
+            <p className="eyebrow">LOCAL-FIRST / EVIDENCE-LED / COST-CONTROLLED</p>
             <h1>{navigation.find((item) => item.id === view)?.label}</h1>
           </div>
           <div className="topbar-actions">
             <div className="rate-pill">
               <span>USD / CNY</span>
               <strong>{exchange ? exchange.rate.toFixed(4) : "—"}</strong>
-              <small>{exchange?.referenceDate || "ECB 每日参考"}</small>
+              <small>{exchange?.referenceDate || "ECB reference rate"}</small>
             </div>
             <button className="saved-pill" onClick={() => setView("favorites")}>
-              <span>收藏</span>
+              <span>Saved</span>
               <strong>{favorites.length}</strong>
             </button>
           </div>
@@ -470,19 +473,20 @@ export function App() {
         <div className="modal-backdrop">
           <div className="modal">
             <p className="eyebrow">PAID CALL GATE</p>
-            <h2>确认本次外部调用</h2>
+            <h2>Confirm this external call</h2>
             <div className="cost-total">
-              <span>最高预估费用</span>
+              <span>Maximum estimated data fee</span>
               <strong>${costModal.maximumCostUsd.toFixed(3)}</strong>
             </div>
             <dl>
-              <div><dt>接口</dt><dd>{costModal.endpoint}</dd></div>
-              <div><dt>调用次数</dt><dd>{costModal.calls}</dd></div>
-              <div><dt>公开单价</dt><dd>${costModal.unitCostUsd.toFixed(3)}</dd></div>
-              <div><dt>用途</dt><dd>{costModal.purpose}</dd></div>
+              <div><dt>Endpoint</dt><dd>{costModal.endpoint}</dd></div>
+              <div><dt>Calls</dt><dd>{costModal.calls}</dd></div>
+              <div><dt>Published unit price</dt><dd>${costModal.unitCostUsd.toFixed(3)}</dd></div>
+              <div><dt>Purpose</dt><dd>{costModal.purpose}</dd></div>
             </dl>
             <p className="fine-print">
-              以你的 MarketCheck 合同为准。确认令牌仅限本请求、15分钟内、单次使用。
+              Your MarketCheck contract controls the final bill. This approval is
+              request-bound, valid for 15 minutes, and single-use.
             </p>
             <div className="modal-actions">
               <button
@@ -492,10 +496,10 @@ export function App() {
                   setPendingQuery(undefined);
                 }}
               >
-                取消
+                Cancel
               </button>
               <button className="button primary" onClick={confirmCost} disabled={busy}>
-                确认并调用
+                Confirm & call
               </button>
             </div>
           </div>
@@ -556,20 +560,23 @@ function SearchView({
       <section className="search-panel">
         <div className="search-heading">
           <div>
-            <p className="eyebrow">UNITED STATES INVENTORY</p>
-            <h2>找到真正值得看的那几辆</h2>
+            <p className="eyebrow">UNITED STATES / ACTIVE INVENTORY</p>
+            <h2>Find the few cars worth chasing.</h2>
+            <p className="section-intro">
+              Search once. Filter, rank, compare, and value locally.
+            </p>
           </div>
           <button className="button ghost" onClick={onDemo} disabled={busy}>
-            加载演示数据
+            Explore demo
           </button>
         </div>
         <div className="search-grid">
           <label>
-            品牌
+            Make
             <input value={query.make} onChange={(event) => set("make", event.target.value)} />
           </label>
           <label>
-            车型
+            Model
             <input value={query.model} onChange={(event) => set("model", event.target.value)} />
           </label>
           <label>
@@ -577,7 +584,7 @@ function SearchView({
             <input value={query.zip ?? ""} onChange={(event) => set("zip", event.target.value)} />
           </label>
           <label>
-            半径
+            Radius
             <select
               value={query.radiusMiles ?? 100}
               onChange={(event) => set("radiusMiles", Number(event.target.value))}
@@ -589,42 +596,42 @@ function SearchView({
             </select>
           </label>
           <label>
-            卖家
+            Seller
             <select
               value={query.sellerType}
               onChange={(event) =>
                 set("sellerType", event.target.value as SearchQuery["sellerType"])
               }
             >
-              <option value="dealer">经销商 · $0.002/次</option>
-              <option value="private">私人卖家 · $0.010/次</option>
-              <option value="auction">拍卖 · $0.008/次</option>
+              <option value="dealer">Dealer · $0.002/call</option>
+              <option value="private">Private party · $0.010/call</option>
+              <option value="auction">Auction · $0.008/call</option>
             </select>
           </label>
           <button className="button primary search-button" onClick={onSearch} disabled={busy}>
-            {busy ? "处理中…" : "预览费用并搜索"}
+            {busy ? "Working…" : "Preview cost & search"}
           </button>
         </div>
         <details className="advanced">
-          <summary>更多筛选：年款、价格、里程与配置</summary>
+          <summary>Advanced filters / year, price, mileage, and equipment</summary>
           <div className="advanced-grid">
             <RangeInput
-              label="年款"
+              label="Model year"
               value={query.years}
               onChange={(value) => set("years", value)}
             />
             <RangeInput
-              label="价格 USD"
+              label="Price / USD"
               value={query.price}
               onChange={(value) => set("price", value)}
             />
             <RangeInput
-              label="里程 miles"
+              label="Mileage / miles"
               value={query.miles}
               onChange={(value) => set("miles", value)}
             />
             <label>
-              必须配置（逗号分隔）
+              Required equipment / comma-separated
               <input
                 value={(query.requiredFeatures ?? []).join(", ")}
                 onChange={(event) =>
@@ -636,7 +643,7 @@ function SearchView({
               />
             </label>
             <label>
-              偏好配置（逗号分隔）
+              Preferred equipment / comma-separated
               <input
                 value={(query.preferredFeatures ?? []).join(", ")}
                 onChange={(event) =>
@@ -655,17 +662,17 @@ function SearchView({
         <div className="section-toolbar">
           <div>
             <p className="eyebrow">LOADED SCOPE</p>
-            <h2>{allListings.length ? `${allListings.length} 辆已加载` : "等待搜索"}</h2>
+            <h2>{allListings.length ? `${allListings.length} vehicles loaded` : "Ready when you are."}</h2>
             <small>
               {allListings.length
-                ? `当前已加载 ${allListings.length} 条中的本地筛选与排序；新增调用 0 次`
-                : searchMeta?.loadedScopeLabel || "本地排序不会产生 API 调用"}
+                ? `Filtering and sorting the ${allListings.length} loaded listings locally · 0 new calls`
+                : searchMeta?.loadedScopeLabel || "Local sorting never makes an API call"}
             </small>
           </div>
           <div className="sort-stack">
-            <SortSelect label="第一排序" value={sort} onChange={setSort} />
+            <SortSelect label="Sort by" value={sort} onChange={setSort} />
             <SortSelect
-              label="同值时再按"
+              label="Then by"
               value={secondarySort}
               onChange={setSecondarySort}
             />
@@ -673,8 +680,9 @@ function SearchView({
         </div>
 
         {!listings.length ? (
-          <EmptyState title="从一次低成本搜索开始">
-            首次最多加载50条。也可以先用演示数据体验估值、贬值曲线和新车价对比。
+          <EmptyState title="Start with one low-cost search.">
+            Load up to 50 listings per call, or use the demo to explore valuation,
+            depreciation, and new-car price comparisons for free.
           </EmptyState>
         ) : (
           <div className="results-layout">
@@ -697,12 +705,12 @@ function SearchView({
                     <div className="vehicle-year">{listing.year}</div>
                     <div className="vehicle-main">
                       <strong>{listing.make} {listing.model}</strong>
-                      <span>{listing.trim || "配置待核实"} · {number(listing.miles)} mi</span>
+                      <span>{listing.trim || "Trim pending"} · {number(listing.miles)} mi</span>
                       <small>{listing.city || "—"}, {listing.state || "—"} · {listing.sellerName || listing.sellerType}</small>
                     </div>
                     <div className="vehicle-price">
                       <strong>{money(listing.price)}</strong>
-                      {listing.priceDrop ? <span>↓ {money(Math.abs(listing.priceDrop))}</span> : <span>暂无降价</span>}
+                      {listing.priceDrop ? <span>↓ {money(Math.abs(listing.priceDrop))}</span> : <span>No price cut</span>}
                     </div>
                     <span
                       className={favorite ? "favorite active" : "favorite"}
@@ -719,7 +727,7 @@ function SearchView({
                         event.stopPropagation();
                         onCompare(listing);
                       }}
-                      title={comparing ? "移出横向对比" : "加入横向对比"}
+                      title={comparing ? "Remove from comparison" : "Add to comparison"}
                     >
                       {comparing ? "✓" : "+"}
                     </span>
@@ -730,7 +738,7 @@ function SearchView({
                 loadedPage < 4 &&
                 allListings.length < (searchMeta?.numFound ?? 0) && (
                 <button className="button load-more" onClick={onLoadMore} disabled={busy}>
-                  再加载50条并预览费用
+                  Preview cost & load 50 more
                 </button>
               )}
             </div>
@@ -743,7 +751,7 @@ function SearchView({
         <section className="source-launchers">
           <div>
             <p className="eyebrow">OFFICIAL SITE LAUNCHERS</p>
-            <h2>回到原站交叉核对</h2>
+            <h2>Verify on the source marketplace.</h2>
           </div>
           <div className="launcher-grid">
             {searchMeta.sourceLaunchers.map((launcher) => (
@@ -761,20 +769,20 @@ function SearchView({
 }
 
 const SORT_OPTIONS: Array<[SortKey, string]> = [
-  ["best", "综合匹配"],
-  ["price-asc", "价格从低到高"],
-  ["price-desc", "价格从高到低"],
-  ["miles", "里程最低"],
-  ["year", "年款最新"],
-  ["distance", "距离最近"],
-  ["days", "上架时间最短"],
-  ["drop", "降价最多"],
-  ["drop-percent", "降价比例最大"],
-  ["configuration", "配置匹配度"],
-  ["evidence", "资料完整度"],
-  ["msrp-savings", "相对已知 MSRP 节省最多"],
-  ["retained", "相对已知 MSRP 折价最大"],
-  ["retained-high", "保值率最高"],
+  ["best", "Best match"],
+  ["price-asc", "Price / low to high"],
+  ["price-desc", "Price / high to low"],
+  ["miles", "Lowest mileage"],
+  ["year", "Newest model year"],
+  ["distance", "Nearest first"],
+  ["days", "Newest listing"],
+  ["drop", "Largest price cut"],
+  ["drop-percent", "Largest price cut %"],
+  ["configuration", "Equipment match"],
+  ["evidence", "Evidence completeness"],
+  ["msrp-savings", "Largest savings vs. known MSRP"],
+  ["retained", "Largest discount vs. known MSRP"],
+  ["retained-high", "Highest retained value"],
 ];
 
 function SortSelect({
@@ -815,19 +823,19 @@ function ComparisonTray({
   return (
     <div className="compare-tray">
       <div className="compare-tray-title">
-        <span>横向对比</span>
+        <span>Comparison</span>
         <strong>{listings.length}/4</strong>
       </div>
       <div className="compare-chips">
         {listings.map((listing) => (
           <button key={vehicleKey(listing)} onClick={() => onRemove(listing)}>
             <span>{listing.year} {listing.make} {listing.model}</span>
-            <small>{money(listing.price)} · 点击移除</small>
+            <small>{money(listing.price)} · click to remove</small>
           </button>
         ))}
       </div>
-      <button className="button ghost" onClick={onClear}>清空</button>
-      <button className="button primary" onClick={onOpen}>查看对比</button>
+      <button className="button ghost" onClick={onClear}>Clear</button>
+      <button className="button primary" onClick={onOpen}>Compare</button>
     </div>
   );
 }
@@ -850,14 +858,14 @@ function FavoritesView({
       <section className="favorites-header">
         <div>
           <p className="eyebrow">LOCAL WATCHLIST</p>
-          <h2>收藏与持续跟踪</h2>
-          <p>收藏保存在本机 SQLite。再次搜到同一 VIN 时会继续记录挂牌价变化。</p>
+          <h2>Your local watchlist.</h2>
+          <p>Saved vehicles stay in local SQLite. Finding the same VIN again adds a real listing-price observation.</p>
         </div>
-        <strong>{favorites.length} 辆</strong>
+        <strong>{favorites.length}</strong>
       </section>
       {!favorites.length ? (
-        <EmptyState title="还没有收藏车辆">
-          在搜车结果中点击星标。收藏数据只保存在本机，不会提交到 GitHub。
+        <EmptyState title="Your watchlist is empty.">
+          Star a search result to save it locally. Watchlist data is never committed to GitHub.
         </EmptyState>
       ) : (
         <section className="favorite-grid">
@@ -867,23 +875,23 @@ function FavoritesView({
               <article key={vehicleKey(listing)} className="favorite-card">
                 <div className="favorite-card-top">
                   <span>{listing.year}</span>
-                  <button onClick={() => void onFavorite(listing)}>移除收藏</button>
+                  <button onClick={() => void onFavorite(listing)}>Remove</button>
                 </div>
                 <h3>{listing.make} {listing.model}</h3>
-                <p>{listing.trim || "配置待核实"}</p>
+                <p>{listing.trim || "Trim pending"}</p>
                 <strong>{money(listing.price)}</strong>
                 <dl>
-                  <div><dt>里程</dt><dd>{number(listing.miles)} mi</dd></div>
-                  <div><dt>地区</dt><dd>{listing.city || "—"}, {listing.state || "—"}</dd></div>
-                  <div><dt>在售</dt><dd>{number(listing.daysOnMarket)} 天</dd></div>
-                  <div><dt>资料</dt><dd>{listing.evidenceCompleteness}%</dd></div>
+                  <div><dt>Mileage</dt><dd>{number(listing.miles)} mi</dd></div>
+                  <div><dt>Location</dt><dd>{listing.city || "—"}, {listing.state || "—"}</dd></div>
+                  <div><dt>Days listed</dt><dd>{number(listing.daysOnMarket)}</dd></div>
+                  <div><dt>Evidence</dt><dd>{listing.evidenceCompleteness}%</dd></div>
                 </dl>
                 <div className="favorite-actions">
                   <button className="button ghost" onClick={() => onCompare(listing)}>
-                    {comparing ? "移出对比" : "加入对比"}
+                    {comparing ? "Remove" : "Compare"}
                   </button>
                   <button className="button primary" onClick={() => onOpen(listing)}>
-                    进入估值
+                    Value it
                   </button>
                 </div>
               </article>
@@ -910,7 +918,7 @@ function RangeInput({
       <div className="range-input">
         <input
           type="number"
-          placeholder="最低"
+          placeholder="Min"
           value={value?.[0] ?? ""}
           onChange={(event) => {
             const start = Number(event.target.value);
@@ -920,7 +928,7 @@ function RangeInput({
         <span>—</span>
         <input
           type="number"
-          placeholder="最高"
+          placeholder="Max"
           value={value?.[1] ?? ""}
           onChange={(event) => {
             const end = Number(event.target.value);
@@ -942,43 +950,44 @@ function VehicleDetail({
   return (
     <aside className="vehicle-detail">
       <div className="detail-hero">
-        <span className="evidence-badge">{listing.evidenceCompleteness}% 资料</span>
+        <span className="evidence-badge">{listing.evidenceCompleteness}% evidence</span>
         <p>{listing.year} · {listing.bodyType || "Body type pending"}</p>
         <h2>{listing.make} {listing.model}</h2>
-        <strong>{listing.trim || "配置待核实"}</strong>
+        <strong>{listing.trim || "Trim pending"}</strong>
       </div>
       <div className="detail-price">
-        <span>挂牌价</span>
+        <span>Asking price</span>
         <strong>{money(listing.price)}</strong>
         {listing.msrp && (
-          <small>相对已知 MSRP 低 {Math.round((1 - listing.price / listing.msrp) * 100)}%</small>
+          <small>{Math.round((1 - listing.price / listing.msrp) * 100)}% below known MSRP</small>
         )}
       </div>
       <div className="detail-metrics">
-        <Metric label="里程" value={`${number(listing.miles)} mi`} />
-        <Metric label="距离" value={listing.distanceMiles !== undefined ? `${number(listing.distanceMiles)} mi` : "—"} />
-        <Metric label="在售天数" value={number(listing.daysOnMarket)} />
-        <Metric label="配置匹配" value={`${Math.round(configurationScore(listing, query))}%`} />
+        <Metric label="Mileage" value={`${number(listing.miles)} mi`} />
+        <Metric label="Distance" value={listing.distanceMiles !== undefined ? `${number(listing.distanceMiles)} mi` : "—"} />
+        <Metric label="Days listed" value={number(listing.daysOnMarket)} />
+        <Metric label="Equipment match" value={`${Math.round(configurationScore(listing, query))}%`} />
       </div>
       <dl className="spec-list">
-        <div><dt>动力</dt><dd>{listing.engine || "待核实"}</dd></div>
-        <div><dt>驱动</dt><dd>{listing.drivetrain || "待核实"}</dd></div>
-        <div><dt>变速箱</dt><dd>{listing.transmission || "待核实"}</dd></div>
-        <div><dt>产权</dt><dd>{listing.condition.titleStatus || "unknown"}</dd></div>
-        <div><dt>事故</dt><dd>{listing.condition.accidentReported === undefined ? "未知" : listing.condition.accidentReported ? "有披露" : "未披露"}</dd></div>
+        <div><dt>Engine</dt><dd>{listing.engine || "Pending"}</dd></div>
+        <div><dt>Drivetrain</dt><dd>{listing.drivetrain || "Pending"}</dd></div>
+        <div><dt>Transmission</dt><dd>{listing.transmission || "Pending"}</dd></div>
+        <div><dt>Title</dt><dd>{listing.condition.titleStatus || "unknown"}</dd></div>
+        <div><dt>Accident</dt><dd>{listing.condition.accidentReported === undefined ? "Unknown" : listing.condition.accidentReported ? "Reported" : "Not disclosed"}</dd></div>
       </dl>
       <div className="feature-tags">
         {listing.features.slice(0, 8).map((feature) => <span key={feature}>{feature}</span>)}
       </div>
       {listing.sourceUrl ? (
         <a className="button primary full" href={listing.sourceUrl} target="_blank" rel="noreferrer">
-          查看原始车源 ↗
+          View source listing ↗
         </a>
       ) : (
-        <p className="fine-print">演示数据没有外部车源链接。</p>
+        <p className="fine-print">Demo vehicles do not link to external listings.</p>
       )}
       <p className="fine-print">
-        “事故未知”不等于无事故。购买前仍需历史报告、独立车检和产权核验。
+        “Unknown” does not mean accident-free. Verify the title, obtain a history
+        report, and arrange an independent pre-purchase inspection.
       </p>
     </aside>
   );
@@ -1075,7 +1084,7 @@ function CompareView({
       setValuation(value);
       setCurve(depreciation);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "估值失败");
+      setError(caught instanceof Error ? caught.message : "Valuation failed.");
     }
   }
 
@@ -1091,7 +1100,7 @@ function CompareView({
       label,
       baseMsrp: base || undefined,
       factoryOptions: options
-        ? [{ name: "已确认原厂选装合计", price: options, installed: true }]
+        ? [{ name: "Verified factory options", price: options, installed: true }]
         : [],
       destinationFee: destination || undefined,
       incentives: current ? inputs.incentives : undefined,
@@ -1106,14 +1115,14 @@ function CompareView({
       body: JSON.stringify({
         used: selected,
         original: breakdown(
-          "当年原厂配置价",
+          "Original configured MSRP",
           inputs.originalBase,
           inputs.originalOptions,
           inputs.originalDestination,
           false,
         ),
         current: breakdown(
-          "当前同等配置新车",
+          "Current equivalent new vehicle",
           inputs.currentBase,
           inputs.currentOptions,
           inputs.currentDestination,
@@ -1125,7 +1134,11 @@ function CompareView({
   }
 
   if (!listings.length) {
-    return <EmptyState title="先加载一组车源">估值与曲线只使用当前已加载、可核验的车辆。</EmptyState>;
+    return (
+      <EmptyState title="Load an inventory set first.">
+        Valuation and depreciation only use loaded, verifiable vehicles.
+      </EmptyState>
+    );
   }
 
   return (
@@ -1141,7 +1154,7 @@ function CompareView({
       <section className="analysis-header">
         <div>
           <p className="eyebrow">TARGET VEHICLE</p>
-          <h2>市场估值与价格判断</h2>
+          <h2>Market valuation, with the evidence visible.</h2>
         </div>
         <select
           value={selected ? vehicleKey(selected) : ""}
@@ -1156,7 +1169,7 @@ function CompareView({
             </option>
           ))}
         </select>
-        <button className="button primary" onClick={runValuation}>运行本地估值 · $0</button>
+        <button className="button primary" onClick={runValuation}>Run local valuation · $0</button>
       </section>
 
       {selected && valuation && (
@@ -1167,20 +1180,20 @@ function CompareView({
             <h2>{valuation.recommendation}</h2>
             <p>
               {valuation.priceDifference === undefined
-                ? "当前样本不足，暂不形成价格结论。"
-                : `挂牌价比可比车中位数${valuation.priceDifference > 0 ? "高" : "低"} ${money(Math.abs(valuation.priceDifference))}（${Math.abs(valuation.priceDifferencePercent ?? 0).toFixed(1)}%）`}
+                ? "The sample is too small for a defensible price conclusion."
+                : `The asking price is ${money(Math.abs(valuation.priceDifference))} (${Math.abs(valuation.priceDifferencePercent ?? 0).toFixed(1)}%) ${valuation.priceDifference > 0 ? "above" : "below"} the comparable median.`}
             </p>
             {valuation.warnings.map((warning) => <div className="warning" key={warning}>{warning}</div>)}
           </div>
           <div className="valuation-metrics">
-            <Metric label="市场中位价" value={money(valuation.marketMedian)} hint={`${valuation.sampleSize} 辆有效可比车`} />
-            <Metric label="合理区间 P25–P75" value={valuation.fairRange ? `${money(valuation.fairRange[0])} – ${money(valuation.fairRange[1])}` : "数据不足"} />
-            <Metric label="市场百分位" value={valuation.marketPercentile === undefined ? "—" : `${valuation.marketPercentile.toFixed(0)}%`} />
-            <Metric label="谈价参考" value={valuation.negotiationRange ? `${money(valuation.negotiationRange[0])} – ${money(valuation.negotiationRange[1])}` : "—"} />
+            <Metric label="Market median" value={money(valuation.marketMedian)} hint={`${valuation.sampleSize} valid comparables`} />
+            <Metric label="Fair range / P25–P75" value={valuation.fairRange ? `${money(valuation.fairRange[0])} – ${money(valuation.fairRange[1])}` : "Insufficient data"} />
+            <Metric label="Market percentile" value={valuation.marketPercentile === undefined ? "—" : `${valuation.marketPercentile.toFixed(0)}%`} />
+            <Metric label="Negotiation range" value={valuation.negotiationRange ? `${money(valuation.negotiationRange[0])} – ${money(valuation.negotiationRange[1])}` : "—"} />
           </div>
           <div className="drivers-card">
             <p className="eyebrow">PRICE DRIVERS</p>
-            <h3>结论来自哪些差异</h3>
+            <h3>What moves this estimate</h3>
             <ol>{valuation.drivers.map((driver) => <li key={driver}>{driver}</li>)}</ol>
           </div>
         </section>
@@ -1191,8 +1204,8 @@ function CompareView({
           <div className="section-toolbar">
             <div>
               <p className="eyebrow">CROSS-SECTIONAL ESTIMATE</p>
-              <h2>车型估算贬值曲线</h2>
-              <small>{curve.totalSampleSize} 个样本 · {curve.confidence} confidence</small>
+              <h2>Estimated model depreciation</h2>
+              <small>{curve.totalSampleSize} observations · {curve.confidence} confidence</small>
             </div>
           </div>
           {curve.points.length ? (
@@ -1200,15 +1213,17 @@ function CompareView({
               <ResponsiveContainer width="100%" height={320}>
                 <LineChart data={curve.points}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#dfe3dd" />
-                  <XAxis dataKey="vehicleAge" unit="年" />
+                  <XAxis dataKey="vehicleAge" unit=" yr" />
                   <YAxis tickFormatter={(value) => `$${Math.round(value / 1000)}k`} />
-                  <Tooltip formatter={(value) => money(Number(value))} labelFormatter={(value) => `车龄 ${value} 年`} />
-                  <Line type="monotone" dataKey="marketValue" name="当前市场中位价" stroke="#143f35" strokeWidth={3} dot={{ r: 5, fill: "#e57c3a" }} />
+                  <Tooltip formatter={(value) => money(Number(value))} labelFormatter={(value) => `Vehicle age · ${value} years`} />
+                  <Line type="monotone" dataKey="marketValue" name="Current market median" stroke="#ef3e2f" strokeWidth={2.5} dot={{ r: 4, fill: "#0b0c0e" }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <EmptyState title="曲线样本不足">每个年款至少需要5辆车，缺失年份不会被补造。</EmptyState>
+            <EmptyState title="Not enough data for a curve.">
+              Each model year needs at least five vehicles. Missing years are never invented.
+            </EmptyState>
           )}
           <div className="note-list">{curve.notes.map((note) => <span key={note}>• {note}</span>)}</div>
         </section>
@@ -1219,11 +1234,11 @@ function CompareView({
           <div className="section-toolbar">
             <div>
               <p className="eyebrow">LOCAL LISTING HISTORY</p>
-              <h2>单车挂牌轨迹</h2>
+              <h2>Listing price history</h2>
               <small>
                 {history.length
-                  ? `${history.length} 个本地观测点 · 再次发现同一 VIN 时自动累计`
-                  : "尚未保存该车的本地观测点"}
+                  ? `${history.length} local observations · updated whenever this VIN reappears`
+                  : "No local observations saved for this vehicle"}
               </small>
             </div>
           </div>
@@ -1248,10 +1263,10 @@ function CompareView({
                   <Line
                     type="monotone"
                     dataKey="price"
-                    name="挂牌价"
-                    stroke="#e57c3a"
-                    strokeWidth={3}
-                    dot={{ r: 5, fill: "#143f35" }}
+                    name="Asking price"
+                    stroke="#ef3e2f"
+                    strokeWidth={2.5}
+                    dot={{ r: 4, fill: "#0b0c0e" }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -1259,18 +1274,19 @@ function CompareView({
           ) : history.length === 1 ? (
             <div className="history-first-point">
               <Metric
-                label="首次本地观测"
+                label="First local observation"
                 value={money(history[0].price)}
                 hint={`${new Date(history[0].seenAt).toLocaleString()} · ${history[0].source}`}
               />
               <p>
-                当前只有一个观测点，暂不连线。以后搜索再次发现同一 VIN
-                时，会保留真实价格变化，不补造历史。
+                One observation is a point, not a trend. Future searches for the
+                same VIN will add real price changes without fabricating history.
               </p>
             </div>
           ) : (
-            <EmptyState title="尚无本地挂牌轨迹">
-              从搜车结果保存该车后开始记录；付费 VIN History 仍需单独确认。
+            <EmptyState title="No local listing history yet.">
+              Save this vehicle from search to begin tracking it. Paid VIN History
+              still requires separate approval.
             </EmptyState>
           )}
         </section>
@@ -1289,59 +1305,59 @@ function CompareView({
           <div className="new-price-heading">
             <div>
               <p className="eyebrow">USED VS. NEW</p>
-              <h2>当年新车价与当前同配新车价</h2>
-              <p>免费证据优先。只有确认为实际安装的原厂选装才能计入。</p>
+              <h2>Used price vs. original and current new.</h2>
+              <p>Free evidence first. Only verified installed factory options count.</p>
             </div>
             <button
               className="button ghost"
               onClick={async () => {
-                const prompt = `请使用 used-car-research-skill 核验以下车辆的新车价格：
-- 车辆：${selected.year} ${selected.make} ${selected.model} ${selected.trim || ""}
-- 动力/驱动：${selected.engine || "待核实"} / ${selected.drivetrain || "待核实"}
-- VIN：${selected.vin || "未提供"}
-- 购车 ZIP/州：${zip || selected.state || "待提供"}
+                const prompt = `Use the used-car-research skill to verify new-car pricing for:
+- Vehicle: ${selected.year} ${selected.make} ${selected.model} ${selected.trim || ""}
+- Engine / drivetrain: ${selected.engine || "pending"} / ${selected.drivetrain || "pending"}
+- VIN: ${selected.vin || "not provided"}
+- Purchase ZIP / state: ${zip || selected.state || "needed"}
 
-请先免费查找 VIN 对应 OEM/经销商原始窗贴、OEM 历史价目表和官方配置目录；分别列出基础 MSRP、实际安装的原厂选装、目的地费及配置后 MSRP。不要把“可选配置”推断为“已安装配置”。
+Start with free evidence: the VIN-specific OEM or dealer window sticker, official historical price lists, and OEM option catalogs. Separate base MSRP, verified installed factory options, destination charge, and configured MSRP. Never treat an available option as installed equipment.
 
-再映射当前同级、同动力和必要配置的新车，使用 OEM 官方 Build & Price 或官方库存，列出当前基础 MSRP、选装、目的地费、适用优惠及估算落地价。税费与经销商费用必须分列并注明州和日期。
+Then map the closest current new vehicle by class, powertrain, drivetrain, and required equipment. Use official OEM Build & Price or inventory evidence. Separate base MSRP, factory options, destination, applicable incentives, and estimated out-the-door price. Itemize taxes and dealer fees with state and date.
 
-如免费证据仍不足，请先给出缺失项和价格区间，再说明 NeoVIN（约 $0.08）或 Premium Plus（约 $0.13）哪一种调用更省，并等待我确认费用。`;
+If free evidence is incomplete, list the missing fields and a defensible range first. Then explain whether NeoVIN (about $0.08) or Premium Plus (about $0.13) is the more efficient paid call, and wait for my cost approval.`;
                 await navigator.clipboard.writeText(prompt);
                 setPricePromptCopied(true);
                 window.setTimeout(() => setPricePromptCopied(false), 1500);
               }}
             >
-              {pricePromptCopied ? "已复制" : "复制 OEM 价格研究任务"}
+              {pricePromptCopied ? "Copied" : "Copy OEM price research brief"}
             </button>
           </div>
           <div className="price-form-grid">
             <fieldset>
-              <legend>该车当年</legend>
-              <NumberField label="基础 MSRP" value={inputs.originalBase} onChange={(value) => setInputs({ ...inputs, originalBase: value })} />
-              <NumberField label="已确认原厂选装" value={inputs.originalOptions} onChange={(value) => setInputs({ ...inputs, originalOptions: value })} />
-              <NumberField label="目的地费" value={inputs.originalDestination} onChange={(value) => setInputs({ ...inputs, originalDestination: value })} />
+              <legend>Original model year</legend>
+              <NumberField label="Base MSRP" value={inputs.originalBase} onChange={(value) => setInputs({ ...inputs, originalBase: value })} />
+              <NumberField label="Verified factory options" value={inputs.originalOptions} onChange={(value) => setInputs({ ...inputs, originalOptions: value })} />
+              <NumberField label="Destination charge" value={inputs.originalDestination} onChange={(value) => setInputs({ ...inputs, originalDestination: value })} />
             </fieldset>
             <fieldset>
-              <legend>当前同等配置新车</legend>
-              <NumberField label="基础 MSRP" value={inputs.currentBase} onChange={(value) => setInputs({ ...inputs, currentBase: value })} />
-              <NumberField label="原厂选装" value={inputs.currentOptions} onChange={(value) => setInputs({ ...inputs, currentOptions: value })} />
-              <NumberField label="目的地费" value={inputs.currentDestination} onChange={(value) => setInputs({ ...inputs, currentDestination: value })} />
+              <legend>Current equivalent new</legend>
+              <NumberField label="Base MSRP" value={inputs.currentBase} onChange={(value) => setInputs({ ...inputs, currentBase: value })} />
+              <NumberField label="Factory options" value={inputs.currentOptions} onChange={(value) => setInputs({ ...inputs, currentOptions: value })} />
+              <NumberField label="Destination charge" value={inputs.currentDestination} onChange={(value) => setInputs({ ...inputs, currentDestination: value })} />
             </fieldset>
             <fieldset>
-              <legend>落地价假设</legend>
-              <NumberField label="适用优惠" value={inputs.incentives} onChange={(value) => setInputs({ ...inputs, incentives: value })} />
-              <NumberField label="税率 %" value={inputs.taxRate} onChange={(value) => setInputs({ ...inputs, taxRate: value })} />
-              <NumberField label="牌照及登记" value={inputs.titleFees} onChange={(value) => setInputs({ ...inputs, titleFees: value })} />
-              <NumberField label="经销商文件费" value={inputs.docFee} onChange={(value) => setInputs({ ...inputs, docFee: value })} />
+              <legend>Out-the-door assumptions</legend>
+              <NumberField label="Applicable incentives" value={inputs.incentives} onChange={(value) => setInputs({ ...inputs, incentives: value })} />
+              <NumberField label="Tax rate %" value={inputs.taxRate} onChange={(value) => setInputs({ ...inputs, taxRate: value })} />
+              <NumberField label="Title & registration" value={inputs.titleFees} onChange={(value) => setInputs({ ...inputs, titleFees: value })} />
+              <NumberField label="Dealer documentation fee" value={inputs.docFee} onChange={(value) => setInputs({ ...inputs, docFee: value })} />
             </fieldset>
           </div>
-          <button className="button primary" onClick={comparePrice}>计算价格差 · $0</button>
+          <button className="button primary" onClick={comparePrice}>Calculate price gap · $0</button>
           {comparison && (
             <div className="comparison-result">
-              <Metric label="当前二手价" value={money(comparison.usedPrice)} />
-              <Metric label="当年配置后 MSRP" value={money(comparison.originalConfiguredMsrp)} hint={comparison.savingsVsOriginalPercent === undefined ? undefined : `已折价 ${comparison.savingsVsOriginalPercent.toFixed(1)}%`} />
-              <Metric label="当前同配新车 MSRP" value={money(comparison.currentConfiguredMsrp)} hint={comparison.savingsVsCurrent === undefined ? undefined : `二手节省 ${money(comparison.savingsVsCurrent)}`} />
-              <Metric label="估算新车落地价" value={money(comparison.estimatedOutTheDoor)} />
+              <Metric label="Current used price" value={money(comparison.usedPrice)} />
+              <Metric label="Original configured MSRP" value={money(comparison.originalConfiguredMsrp)} hint={comparison.savingsVsOriginalPercent === undefined ? undefined : `${comparison.savingsVsOriginalPercent.toFixed(1)}% depreciation`} />
+              <Metric label="Current equivalent MSRP" value={money(comparison.currentConfiguredMsrp)} hint={comparison.savingsVsCurrent === undefined ? undefined : `${money(comparison.savingsVsCurrent)} saved used`} />
+              <Metric label="Estimated new OTD" value={money(comparison.estimatedOutTheDoor)} />
             </div>
           )}
         </section>
@@ -1363,33 +1379,33 @@ function VehicleComparisonMatrix({
     label: string;
     render: (listing: VehicleListing) => string;
   }> = [
-    { label: "挂牌价", render: (listing) => money(listing.price) },
-    { label: "年款", render: (listing) => String(listing.year) },
-    { label: "配置", render: (listing) => listing.trim || "待核实" },
-    { label: "里程", render: (listing) => `${number(listing.miles)} mi` },
-    { label: "已知 MSRP", render: (listing) => money(listing.msrp) },
+    { label: "Asking price", render: (listing) => money(listing.price) },
+    { label: "Model year", render: (listing) => String(listing.year) },
+    { label: "Trim", render: (listing) => listing.trim || "Pending" },
+    { label: "Mileage", render: (listing) => `${number(listing.miles)} mi` },
+    { label: "Known MSRP", render: (listing) => money(listing.msrp) },
     {
-      label: "保值率",
+      label: "Retained value",
       render: (listing) =>
         listing.msrp
           ? `${((listing.price / listing.msrp) * 100).toFixed(1)}%`
-          : "待核实",
+          : "Pending",
     },
-    { label: "动力", render: (listing) => listing.engine || "待核实" },
-    { label: "驱动", render: (listing) => listing.drivetrain || "待核实" },
+    { label: "Engine", render: (listing) => listing.engine || "Pending" },
+    { label: "Drivetrain", render: (listing) => listing.drivetrain || "Pending" },
     {
-      label: "产权/事故",
+      label: "Title / accident",
       render: (listing) =>
         `${listing.condition.titleStatus || "unknown"} / ${
           listing.condition.accidentReported === undefined
-            ? "事故未知"
+            ? "Unknown"
             : listing.condition.accidentReported
-              ? "有披露"
-              : "未披露"
+              ? "Reported"
+              : "Not disclosed"
         }`,
     },
     {
-      label: "资料完整度",
+      label: "Evidence completeness",
       render: (listing) => `${listing.evidenceCompleteness}%`,
     },
   ];
@@ -1399,25 +1415,25 @@ function VehicleComparisonMatrix({
       <div className="section-toolbar">
         <div>
           <p className="eyebrow">SIDE-BY-SIDE</p>
-          <h2>最多4辆车横向对比</h2>
+          <h2>Compare up to four vehicles.</h2>
         </div>
-        <small>点击车辆标题可切换下方估值目标</small>
+        <small>Select a vehicle heading to change the valuation target.</small>
       </div>
       <div className="table-wrap">
         <table className="comparison-matrix">
           <thead>
             <tr>
-              <th>指标</th>
+              <th>Metric</th>
               {listings.map((listing) => (
                 <th key={vehicleKey(listing)}>
                   <button onClick={() => onSelect(listing)}>
                     {listing.year} {listing.make} {listing.model}
-                    <small>{listing.trim || "配置待核实"}</small>
+                    <small>{listing.trim || "Trim pending"}</small>
                   </button>
                   <button
                     className="matrix-remove"
                     onClick={() => onRemove(listing)}
-                    title="移出对比"
+                    title="Remove from comparison"
                   >
                     ×
                   </button>
@@ -1471,7 +1487,7 @@ function PaidEnrichmentPanel({
 
   async function preview(kind: EnrichmentKind) {
     if (!listing.vin || listing.vin.length !== 17) {
-      setError("该车没有可用于付费核验的17位 VIN。演示 VIN 不会触发调用。");
+      setError("This vehicle does not have a valid 17-character VIN. Demo VINs never trigger paid calls.");
       return;
     }
     setBusy(true);
@@ -1491,7 +1507,7 @@ function PaidEnrichmentPanel({
         setEstimate(previewResult.estimate);
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "费用预览失败");
+      setError(caught instanceof Error ? caught.message : "Could not preview the call cost.");
     } finally {
       setBusy(false);
     }
@@ -1510,7 +1526,7 @@ function PaidEnrichmentPanel({
         }),
       );
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "VIN 核验失败");
+      setError(caught instanceof Error ? caught.message : "VIN verification failed.");
     } finally {
       setBusy(false);
     }
@@ -1534,55 +1550,56 @@ function PaidEnrichmentPanel({
       <div className="section-toolbar">
         <div>
           <p className="eyebrow">OPTIONAL VIN VERIFICATION</p>
-          <h2>入围后再付费核验</h2>
-          <small>先用免费资料；只有需要更强证据时再调用一次。</small>
+          <h2>Pay for stronger evidence only after shortlisting.</h2>
+          <small>Use free evidence first. Make one focused call only when it changes the decision.</small>
         </div>
         <span className="vin-label">{listing.vin || "VIN unavailable"}</span>
       </div>
       {error && <div className="notice error">{error}</div>}
       <div className="enrichment-actions">
         <button onClick={() => preview("vin_history")} disabled={busy}>
-          <strong>挂牌历史</strong><span>$0.006</span><small>价格变化与经销商轨迹</small>
+          <strong>Listing history</strong><span>$0.006</span><small>Price changes and dealer trail</small>
         </button>
         <button onClick={() => preview("neovin")} disabled={busy}>
-          <strong>精确配置</strong><span>$0.080</span><small>MSRP、选装与目的地费</small>
+          <strong>Exact build</strong><span>$0.080</span><small>MSRP, options, and destination</small>
         </button>
         <button onClick={() => preview("price_premium")} disabled={busy}>
-          <strong>第三方估值</strong><span>$0.090</span><small>预测价与可比车</small>
+          <strong>External valuation</strong><span>$0.090</span><small>Predicted price and comparables</small>
         </button>
         <button onClick={() => preview("price_premium_plus")} disabled={busy}>
-          <strong>配置 + 估值</strong><span>$0.130</span><small>避免重复调用，最完整</small>
+          <strong>Build + valuation</strong><span>$0.130</span><small>Most complete; avoids duplicate calls</small>
         </button>
       </div>
       {estimate && (
         <div className="inline-cost-confirm">
           <div>
-            <strong>最高费用 ${estimate.maximumCostUsd.toFixed(3)}</strong>
-            <small>{estimate.purpose} · 单次、15分钟有效</small>
+            <strong>Maximum ${estimate.maximumCostUsd.toFixed(3)}</strong>
+            <small>{estimate.purpose} · single-use · valid for 15 minutes</small>
           </div>
-          <button className="button ghost" onClick={() => setEstimate(undefined)}>取消</button>
-          <button className="button primary" onClick={confirm}>确认并核验</button>
+          <button className="button ghost" onClick={() => setEstimate(undefined)}>Cancel</button>
+          <button className="button primary" onClick={confirm}>Confirm & verify</button>
         </div>
       )}
       {result && (
         <div className="enrichment-result">
-          <Metric label="预测价" value={money(result.summary.predictedPrice)} />
+          <Metric label="Predicted price" value={money(result.summary.predictedPrice)} />
           <Metric label="MSRP" value={money(result.summary.msrp || result.summary.baseMsrp)} />
-          <Metric label="原厂选装" value={money(result.summary.installedOptionsMsrp)} />
+          <Metric label="Factory options" value={money(result.summary.installedOptionsMsrp)} />
           <Metric
-            label={result.kind === "vin_history" ? "历史记录" : "可比车"}
+            label={result.kind === "vin_history" ? "History records" : "Comparables"}
             value={number(result.summary.recordCount ?? result.summary.comparableCount)}
-            hint={result.cached ? "24小时缓存" : "本次新结果"}
+            hint={result.cached ? "24-hour cache" : "Fresh result"}
           />
           <details>
-            <summary>查看原始返回，便于审计</summary>
+            <summary>Inspect the raw response</summary>
             <pre>{JSON.stringify(result.data, null, 2)}</pre>
           </details>
           {sourceDifference?.conflict && (
             <div className="valuation-conflict">
-              第三方预测价与本地市场中位价相差{" "}
-              {Math.abs(sourceDifference.differencePercent).toFixed(1)}%。
-              两个结果并列保留，不自动取平均；请核对配置、样本范围和数据日期。
+              The external prediction differs from the local market median by{" "}
+              {Math.abs(sourceDifference.differencePercent).toFixed(1)}%. Both
+              estimates remain visible; they are not averaged. Check equipment,
+              sample scope, and data date.
             </div>
           )}
         </div>
@@ -1615,20 +1632,20 @@ function ResearchView({ selected }: { selected?: VehicleListing }) {
   const [copied, setCopied] = useState(false);
 
   const codexPrompt = selected
-    ? `请使用 used-car-research-skill 研究以下车型：
-- 车辆：${selected.year} ${selected.make} ${selected.model} ${selected.trim || ""}
-- 动力/驱动：${selected.engine || "待核实"} / ${selected.drivetrain || "待核实"}
-- VIN：${selected.vin || "未提供"}
+    ? `Use the used-car-research skill to research:
+- Vehicle: ${selected.year} ${selected.make} ${selected.model} ${selected.trim || ""}
+- Engine / drivetrain: ${selected.engine || "pending"} / ${selected.drivetrain || "pending"}
+- VIN: ${selected.vin || "not provided"}
 
-请定向检索 NHTSA、OEM 召回/TSB/保修资料、成熟车型论坛、Reddit、长期车主视频和专业维修资料，回答：
-1. 真实长期使用感受与优缺点；
-2. 官方已知问题、重复车主报告和单一个案分别有哪些；
-3. 建议重点检查的机械、电气、车身和保养项目；
-4. 常见维修费用区间和预防性维护建议；
-5. 哪些年款、动力或配置不适用这些结论。
+Search NHTSA, OEM recall / TSB / warranty material, established owner forums, Reddit, long-term owner videos, and professional repair sources. Cover:
+1. Real long-term ownership strengths and weaknesses.
+2. Officially documented issues, repeated owner reports, and isolated cases as separate categories.
+3. Mechanical, electrical, body, and maintenance items to inspect.
+4. Typical repair-cost ranges and preventive maintenance.
+5. Model years, powertrains, or trims to which each conclusion does not apply.
 
-每条结论附 URL、访问日期、适用范围和 A/B/C/D 证据等级。只有官方证据，或至少3条独立报告且覆盖2个域名时，才能称为“通病”。投诉数量没有销量分母时不要计算故障率。论坛只做定向检索和短摘要，不批量抓取。`
-    : "请先在搜车页选择车辆。";
+For every conclusion, include the URL, access date, applicability, and A/B/C/D evidence grade. Call something a common issue only with official evidence or at least three independent reports across two domains. Do not infer failure rates without a sales denominator. Search forums selectively and summarize briefly; do not bulk-copy posts.`
+    : "Select a vehicle from Inventory first.";
 
   async function load() {
     if (!selected) return;
@@ -1642,7 +1659,7 @@ function ResearchView({ selected }: { selected?: VehicleListing }) {
       });
       setResearch(await api<NhtsaResearch>(`/api/nhtsa?${query}`));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "NHTSA 查询失败");
+      setError(caught instanceof Error ? caught.message : "NHTSA lookup failed.");
     } finally {
       setBusy(false);
     }
@@ -1653,69 +1670,76 @@ function ResearchView({ selected }: { selected?: VehicleListing }) {
       <section className="research-hero">
         <div>
           <p className="eyebrow">EVIDENCE BEFORE OPINION</p>
-          <h2>{selected ? `${selected.year} ${selected.make} ${selected.model}` : "先在搜车页选择车型"}</h2>
-          <p>官方召回与投诉免费查询。论坛、视频和车主报告由 Codex 定向研究，并保留出处。</p>
+          <h2>{selected ? `${selected.year} ${selected.make} ${selected.model}` : "Select a vehicle from Inventory."}</h2>
+          <p>Official recalls and complaints are free. Codex researches forums, videos, and owner reports with source links intact.</p>
         </div>
         <button className="button primary" onClick={load} disabled={!selected || busy}>
-          {busy ? "查询中…" : "查询 NHTSA · $0"}
+          {busy ? "Checking…" : "Check NHTSA · $0"}
         </button>
       </section>
       {error && <div className="notice error">{error}</div>}
       {research ? (
         <section className="research-grid">
           <div className="research-stat">
-            <span>官方召回</span>
+            <span>Official recalls</span>
             <strong>{research.recalls.length}</strong>
-            <small>按当前年款、品牌、车型</small>
+            <small>Current year, make, and model</small>
           </div>
           <div className="research-stat">
-            <span>车主投诉</span>
+            <span>Owner complaints</span>
             <strong>{research.complaints.length}</strong>
-            <small>数量不等于故障率</small>
+            <small>Count is not a failure rate</small>
           </div>
           <div className="research-stat">
-            <span>数据来源</span>
+            <span>Source grade</span>
             <strong>A</strong>
-            <small>NHTSA 官方证据等级</small>
+            <small>Official NHTSA evidence</small>
           </div>
           <div className="research-results">
-            <h3>召回摘要</h3>
-            {research.recalls.slice(0, 5).map((item, index) => (
-              <article key={index}>
-                <strong>{String(item.Component || item.component || `Recall ${index + 1}`)}</strong>
-                <p>{String(item.Summary || item.summary || "请打开 NHTSA 原文核对。").slice(0, 260)}</p>
-              </article>
-            ))}
+            <h3>Recall summary</h3>
+            {research.recalls.length ? (
+              research.recalls.slice(0, 5).map((item, index) => (
+                <article key={index}>
+                  <strong>{String(item.Component || item.component || `Recall ${index + 1}`)}</strong>
+                  <p>{String(item.Summary || item.summary || "Open the NHTSA record for details.").slice(0, 260)}</p>
+                </article>
+              ))
+            ) : (
+              <p className="research-empty">
+                No recalls returned for this year, make, and model. This is not a
+                VIN-specific recall clearance.
+              </p>
+            )}
           </div>
         </section>
       ) : (
         <section className="evidence-ladder">
           {[
-            ["A", "官方证据", "NHTSA、TSB、OEM、监管机构"],
-            ["B", "权威资料", "原厂维修资料、专业测试、成熟论坛"],
-            ["C", "重复车主报告", "至少3条独立报告且覆盖2个域名"],
-            ["D", "单一个案", "只作为线索，不命名为通病"],
+            ["A", "Official evidence", "NHTSA, TSBs, OEMs, and regulators"],
+            ["B", "Authoritative sources", "Factory repair data, expert testing, established forums"],
+            ["C", "Repeated owner reports", "At least three independent reports across two domains"],
+            ["D", "Isolated case", "A lead only; never labeled a common issue"],
           ].map(([tier, title, text]) => (
             <div key={tier}><strong>{tier}</strong><h3>{title}</h3><p>{text}</p></div>
           ))}
         </section>
       )}
       <section className="source-policy">
-        <h2>车型研究输出合同</h2>
+        <h2>The ownership-research contract.</h2>
         <ul>
-          <li>每项结论附 URL、访问时间、适用年款/动力和证据等级。</li>
-          <li>区分召回、技术通告、设计特点、重复故障和单一车主体验。</li>
-          <li>论坛仅做定向检索和短摘要，不批量抓取或复制正文。</li>
-          <li>投诉数量不等于发生率；缺少销量分母时不会计算故障率。</li>
+          <li>Every conclusion includes its URL, access date, applicable years / powertrain, and evidence grade.</li>
+          <li>Recalls, service bulletins, design traits, repeated failures, and one-owner experiences stay separate.</li>
+          <li>Forum research is targeted and briefly summarized. Posts are never bulk-scraped or copied.</li>
+          <li>Complaint counts are not incident rates. No rate is calculated without a sales denominator.</li>
         </ul>
       </section>
       <section className="research-prompt-card">
         <div className="prompt-heading">
           <div>
             <p className="eyebrow">CODEX DEEP RESEARCH</p>
-            <h2>论坛、口碑与维修研究任务</h2>
+            <h2>Forum, ownership, and repair brief.</h2>
           </div>
-          <span>不接入 OpenAI API</span>
+          <span>No separate OpenAI API</span>
         </div>
         <pre>{codexPrompt}</pre>
         <button
@@ -1727,7 +1751,7 @@ function ResearchView({ selected }: { selected?: VehicleListing }) {
             window.setTimeout(() => setCopied(false), 1500);
           }}
         >
-          {copied ? "已复制" : "复制并交给 Codex"}
+          {copied ? "Copied" : "Copy brief for Codex"}
         </button>
       </section>
     </div>
@@ -1737,40 +1761,40 @@ function ResearchView({ selected }: { selected?: VehicleListing }) {
 function ModsView({ selected }: { selected?: VehicleListing }) {
   const [state, setState] = useState(selected?.state || "CA");
   const [budget, setBudget] = useState(3000);
-  const [goal, setGoal] = useState("日常舒适、可靠性与轻度操控提升");
+  const [goal, setGoal] = useState("Daily comfort, reliability, and sharper road handling");
   const [copied, setCopied] = useState(false);
 
   const prompt = selected
-    ? `请使用 used-car-research-skill 为以下车辆制定改装方案：
-- 车辆：${selected.year} ${selected.make} ${selected.model} ${selected.trim || ""}
-- 动力/驱动：${selected.engine || "待确认"} / ${selected.drivetrain || "待确认"}
-- VIN：${selected.vin || "未提供"}
-- 使用州：${state}
-- 预算：USD ${budget}
-- 目标：${goal}
+    ? `Use the used-car-research skill to build a modification plan for:
+- Vehicle: ${selected.year} ${selected.make} ${selected.model} ${selected.trim || ""}
+- Engine / drivetrain: ${selected.engine || "pending"} / ${selected.drivetrain || "pending"}
+- VIN: ${selected.vin || "not provided"}
+- State of use: ${state}
+- Budget: USD ${budget}
+- Goal: ${goal}
 
-要求：分别提供 OEM、优质副厂、性价比副厂；每项包含准确零件号、适配证据、价格与日期、收益、缺点、安装难度、保修影响。制动、悬挂、动力、ADAS 和排放相关项目必须标注专业安装及 EPA/CARB/州法规风险。无法确认适配时写“未验证”，不要猜测。`
-    : "请先在搜车页选择车辆。";
+Provide OEM, premium aftermarket, and value aftermarket options. For each item include the exact part number, fitment evidence, price and date, benefit, downside, installation difficulty, and warranty impact. Flag professional installation and EPA / CARB / state-law risks for brakes, suspension, powertrain, ADAS, and emissions-related work. If fitment cannot be confirmed, write “unverified” and do not guess.`
+    : "Select a vehicle from Inventory first.";
 
   return (
     <div className="view-stack">
       <section className="mods-hero">
         <div>
           <p className="eyebrow">FITMENT · SAFETY · LEGALITY</p>
-          <h2>先锁定车辆，再讨论零件</h2>
-          <p>改装研究由 Codex 完成，不接入额外 OpenAI API。所有适配和道路合法性均需证据。</p>
+          <h2>Lock the vehicle. Then choose the parts.</h2>
+          <p>Codex handles the research without a separate OpenAI API. Fitment and street legality always require evidence.</p>
         </div>
       </section>
       <section className="mods-layout">
         <div className="mods-form">
-          <h3>方案输入</h3>
-          <label>目标车辆<input value={selected ? `${selected.year} ${selected.make} ${selected.model} ${selected.trim || ""}` : "未选择"} readOnly /></label>
-          <label>使用州<input value={state} onChange={(event) => setState(event.target.value.toUpperCase())} maxLength={2} /></label>
-          <label>预算 USD<input type="number" value={budget} onChange={(event) => setBudget(Number(event.target.value))} /></label>
-          <label>改装目标<textarea value={goal} onChange={(event) => setGoal(event.target.value)} rows={4} /></label>
+          <h3>Build brief</h3>
+          <label>Target vehicle<input value={selected ? `${selected.year} ${selected.make} ${selected.model} ${selected.trim || ""}` : "None selected"} readOnly /></label>
+          <label>State of use<input value={state} onChange={(event) => setState(event.target.value.toUpperCase())} maxLength={2} /></label>
+          <label>Budget / USD<input type="number" value={budget} onChange={(event) => setBudget(Number(event.target.value))} /></label>
+          <label>Build goal<textarea value={goal} onChange={(event) => setGoal(event.target.value)} rows={4} /></label>
         </div>
         <div className="prompt-card">
-          <div className="prompt-heading"><h3>交给 Codex 的完整任务</h3><span>无 API 费用</span></div>
+          <div className="prompt-heading"><h3>Complete Codex brief</h3><span>No API fee</span></div>
           <pre>{prompt}</pre>
           <button
             className="button primary"
@@ -1781,25 +1805,25 @@ function ModsView({ selected }: { selected?: VehicleListing }) {
               window.setTimeout(() => setCopied(false), 1500);
             }}
           >
-            {copied ? "已复制" : "复制研究任务"}
+            {copied ? "Copied" : "Copy build brief"}
           </button>
         </div>
       </section>
       <section className="tier-grid">
         {[
-          ["OEM", "原厂优先", "适配与保修路径最清晰，通常价格最高。"],
-          ["PREMIUM", "优质副厂", "要求厂商适配文档、安装说明和长期口碑。"],
-          ["VALUE", "性价比副厂", "价格更低，但不会放松安全和零件号核验。"],
+          ["OEM", "Factory-first", "The clearest fitment and warranty path, usually at the highest price."],
+          ["PREMIUM", "Premium aftermarket", "Requires manufacturer fitment documents, installation guidance, and long-term evidence."],
+          ["VALUE", "Value aftermarket", "Lower price without relaxing safety or part-number verification."],
         ].map(([tag, title, text]) => (
           <div key={tag}><span>{tag}</span><h3>{title}</h3><p>{text}</p></div>
         ))}
       </section>
       <section className="risk-banner">
-        <strong>道路合规门禁</strong>
-        <p>排放绕过件不作为道路方案推荐；制动、悬挂、动力、ADAS 等安全关键项目建议专业店施工。</p>
+        <strong>Street-legal gate</strong>
+        <p>Emissions defeat devices are never recommended for street use. Brakes, suspension, powertrain, and ADAS work should use a qualified shop.</p>
         <div>
-          <a href="https://www.epa.gov/enforcement/aftermarket-defeat-devices-and-tampering-are-illegal-and-undermine-vehicle-emissions" target="_blank" rel="noreferrer">EPA 指引 ↗</a>
-          <a href="https://ww2.arb.ca.gov/applications/aftermarket-parts-database" target="_blank" rel="noreferrer">CARB EO 数据库 ↗</a>
+          <a href="https://www.epa.gov/enforcement/aftermarket-defeat-devices-and-tampering-are-illegal-and-undermine-vehicle-emissions" target="_blank" rel="noreferrer">EPA guidance ↗</a>
+          <a href="https://ww2.arb.ca.gov/applications/aftermarket-parts-database" target="_blank" rel="noreferrer">CARB EO database ↗</a>
         </div>
       </section>
     </div>
@@ -1831,16 +1855,16 @@ function CostsView({
       });
       setApiKey("");
       onKeyChanged(true);
-      setMessage("API Key 已保存到 macOS Keychain，未写入项目文件。");
+      setMessage("API key saved to macOS Keychain. It was not written to the project.");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "保存失败");
+      setError(caught instanceof Error ? caught.message : "Could not save the API key.");
     }
   }
 
   async function deleteKey() {
     await api("/api/settings/marketcheck", { method: "DELETE" });
     onKeyChanged(false);
-    setMessage("MarketCheck API Key 已从 macOS Keychain 删除。");
+    setMessage("MarketCheck API key removed from macOS Keychain.");
   }
 
   const consumedCost = events
@@ -1852,13 +1876,13 @@ function CostsView({
       <section className="cost-overview">
         <div>
           <p className="eyebrow">NO HIDDEN CALLS</p>
-          <h2>每一分钱，在调用前看见</h2>
-          <p>Free 套餐是月费 $0 加数据费；500次是调用额度，并不代表500次免费。</p>
+          <h2>See the cost before the call.</h2>
+          <p>MarketCheck Free is $0/month plus data fees. Its 500 calls are a monthly quota, not 500 free data calls.</p>
         </div>
         <div className="cost-counter">
-          <span>本地记录的已执行费用上限</span>
+          <span>Locally recorded executed maximum</span>
           <strong>${consumedCost.toFixed(3)}</strong>
-          <small>最终账单以 MarketCheck 账户为准</small>
+          <small>Your MarketCheck account is the billing authority</small>
         </div>
       </section>
       {(message || error) && <div className={error ? "notice error" : "notice"}>{error || message}</div>}
@@ -1866,46 +1890,46 @@ function CostsView({
         <div className="key-card">
           <div className="key-status">
             <span className={keyConfigured ? "status-dot online" : "status-dot"} />
-            <div><strong>{keyConfigured ? "API Key 已配置" : "API Key 未配置"}</strong><small>保存在 macOS Keychain</small></div>
+            <div><strong>{keyConfigured ? "API key configured" : "API key not configured"}</strong><small>Stored in macOS Keychain</small></div>
           </div>
           <label>
             MarketCheck API Key
-            <input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="不会显示或写入日志" />
+            <input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="Never displayed or written to logs" />
           </label>
           <div className="button-row">
-            <button className="button primary" onClick={saveKey} disabled={apiKey.length < 8}>安全保存</button>
-            {keyConfigured && <button className="button danger" onClick={deleteKey}>删除 Key</button>}
+            <button className="button primary" onClick={saveKey} disabled={apiKey.length < 8}>Save securely</button>
+            {keyConfigured && <button className="button danger" onClick={deleteKey}>Delete key</button>}
           </div>
         </div>
         <div className="published-prices">
-          <h3>公开单价快照</h3>
+          <h3>Published price snapshot</h3>
           {[
-            ["经销商库存", "$0.002", "最多50条/次"],
-            ["私人卖家", "$0.010", "独立端点"],
-            ["拍卖库存", "$0.008", "独立端点"],
-            ["VIN History", "$0.006", "单车挂牌轨迹"],
-            ["NeoVIN", "$0.080", "配置与 MSRP"],
-            ["Price Premium", "$0.090", "预测价与可比车"],
-            ["Premium Plus", "$0.130", "配置 + 估值 + 可比车"],
+            ["Dealer inventory", "$0.002", "Up to 50 per call"],
+            ["Private party", "$0.010", "Separate endpoint"],
+            ["Auction inventory", "$0.008", "Separate endpoint"],
+            ["VIN History", "$0.006", "Listing-price history"],
+            ["NeoVIN", "$0.080", "Equipment and MSRP"],
+            ["Price Premium", "$0.090", "Prediction and comparables"],
+            ["Premium Plus", "$0.130", "Build + value + comparables"],
           ].map(([name, price, note]) => <div key={name}><strong>{name}</strong><span>{price}</span><small>{note}</small></div>)}
-          <a href="https://www.marketcheck.com/apis/pricing/" target="_blank" rel="noreferrer">核对最新官方价格 ↗</a>
+          <a href="https://www.marketcheck.com/apis/pricing/" target="_blank" rel="noreferrer">Check current official pricing ↗</a>
         </div>
       </section>
       <section className="cost-log">
-        <div className="section-toolbar"><div><p className="eyebrow">LOCAL AUDIT LOG</p><h2>调用记录</h2></div></div>
+        <div className="section-toolbar"><div><p className="eyebrow">LOCAL AUDIT LOG</p><h2>Call history</h2></div></div>
         {!events.length ? (
-          <EmptyState title="尚无调用">演示数据、排序、估值和新车价计算均不会增加记录。</EmptyState>
+          <EmptyState title="No calls recorded.">Demo inventory, sorting, valuation, and new-car calculations never add a paid call.</EmptyState>
         ) : (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>时间</th><th>接口</th><th>用途</th><th>费用上限</th><th>状态</th></tr></thead>
+              <thead><tr><th>Time</th><th>Endpoint</th><th>Purpose</th><th>Maximum</th><th>Status</th></tr></thead>
               <tbody>{events.map((event) => (
                 <tr key={event.id}>
                   <td>{new Date(event.createdAt).toLocaleString()}</td>
                   <td>{event.endpoint}</td>
                   <td>{event.purpose}</td>
                   <td>${event.maximumCostUsd.toFixed(3)}</td>
-                  <td>{event.consumed ? "已执行" : event.confirmed ? "已确认" : "未确认"}</td>
+                  <td>{event.consumed ? "Executed" : event.confirmed ? "Confirmed" : "Not confirmed"}</td>
                 </tr>
               ))}</tbody>
             </table>

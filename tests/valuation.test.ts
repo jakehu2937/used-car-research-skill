@@ -39,13 +39,13 @@ describe("local valuation", () => {
       missingComparison?.similarity ?? 0,
     );
     expect(completeComparison?.tier).toBeLessThan(missingComparison?.tier ?? 3);
-    expect(missingComparison?.differences).toContain("发动机资料不足");
+    expect(missingComparison?.differences).toContain("Insufficient engine evidence");
   });
 
   it("returns data insufficient below the minimum sample", () => {
     const listings = buildDemoListings().slice(0, 5);
     const result = valueListing(listings[0], listings);
-    expect(result.recommendation).toBe("数据不足");
+    expect(result.recommendation).toBe("Insufficient data");
     expect(result.confidence).toBe("insufficient");
   });
 

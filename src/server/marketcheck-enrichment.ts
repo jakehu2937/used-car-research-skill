@@ -167,8 +167,8 @@ export class MarketCheckEnrichmentService {
     if (cached) return { ...cached, cached: true };
 
     const apiKey = await getMarketCheckKey();
-    if (!apiKey) throw new Error("尚未配置 MarketCheck API Key");
-    if (!costPreviewId) throw new Error("缺少费用确认");
+    if (!apiKey) throw new Error("MarketCheck API key is not configured.");
+    if (!costPreviewId) throw new Error("Cost approval is missing.");
     this.costGate.consume(
       costPreviewId,
       ENDPOINTS[normalized.kind],
@@ -202,7 +202,7 @@ export class MarketCheckEnrichmentService {
     if (!response.ok) {
       // Keep provider response bodies out of logs in case diagnostics echo
       // request details. A status code is sufficient for the local handoff.
-      throw new Error(`MarketCheck VIN 请求失败：HTTP ${response.status}`);
+      throw new Error(`MarketCheck VIN request failed: HTTP ${response.status}`);
     }
     const data = (await response.json()) as unknown;
     const result: EnrichmentResponse = {

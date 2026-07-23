@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A local-first Codex skill and dashboard for used-car research, valuation, depreciation and modification planning.",
+  "description": "A local-first Codex Skill and research cockpit for US used-car search, valuation, depreciation, ownership evidence, and modification planning.",
   "engines": {
     "node": ">=22.0.0"
   },
