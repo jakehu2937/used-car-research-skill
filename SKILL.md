@@ -98,17 +98,18 @@ npm run skill:install
 - 当前目录原有 `skill-workbuddy/` 已移动到可恢复备份，未删除。
 - 个人 Skill 已注册为 `~/.codex/skills/used-car-research`，安全链接指向当前仓库。
 - GitHub 公开仓库为 `jakehu2937/used-car-research-skill`，默认分支为 `main`；仓库简介和 Topics 已按公开产品完善。
-- Draft PR 为 `#1 Launch UCR/01 used-car research cockpit`，目标 `main`，来源分支 `agent/build-used-car-research-skill`。
+- PR `#1 Launch UCR/01 used-car research cockpit` 已合并到 `main`，完整产品已成为公开仓库默认版本。
 - 本地控制台的产品标识为 `UCR/01`，所有页面及用户可见 API 提示均为英文。
 - 当前视觉系统采用 carbon black、cold white 和 racing red，使用直线网格、紧凑数据排版和低圆角；桌面与 390px 手机布局均不得横向溢出。
 - GitHub README 使用 `docs/screenshots/` 下的库存、估值、Ownership 和手机端实机截图作为公开产品介绍。
+- GitHub 默认 `README.md` 为英文产品介绍；`README.zh-CN.md` 为完整中文版，两个文件首行通过相对链接双向切换。
 
 ## 当前进度
 
-- 已完成：项目结构、核心数据合同、本地数据库、费用门禁、MarketCheck 搜索与付费 VIN 适配、ECB/NHTSA 适配、估值/曲线/新车价算法、React 控制台、多车对比、持久收藏、单车挂牌轨迹可视化、全站英文化、UCR/01 响应式视觉重构、英文公开 README、实机产品截图、自动化测试、生产构建、本地生产冒烟、免费公共数据实时冒烟、个人 Skill 注册、GitHub 公开仓库和 Draft PR。
-- 正在进行：等待用户审阅 Draft PR；未自动合并 `main`。
+- 已完成：项目结构、核心数据合同、本地数据库、费用门禁、MarketCheck 搜索与付费 VIN 适配、ECB/NHTSA 适配、估值/曲线/新车价算法、React 控制台、多车对比、持久收藏、单车挂牌轨迹可视化、全站英文化、UCR/01 响应式视觉重构、英中双语公开 README、实机产品截图、自动化测试、生产构建、本地生产冒烟、免费公共数据实时冒烟、个人 Skill 注册、GitHub 公开仓库及 PR #1 合并。
+- 正在进行：公开推广与后续数据源迭代；当前没有待合并的首版发布任务。
 - 卡点：MarketCheck API Key 未配置，因此未执行真实付费冒烟测试。这不影响演示、本地分析和免费公共数据能力，真实付费验证仍需用户先确认预算。
-- 下一步：公开分享仓库并审阅 Draft PR；准备真实搜车时，在本地 Cost & Settings 保存 MarketCheck Key，并先确认一页 `$0.002` 预算。
+- 下一步：公开分享仓库；准备真实搜车时，在本地 Cost & Settings 保存 MarketCheck Key，并先确认一页 `$0.002` 预算。
 
 ## 验证基准
 
@@ -134,4 +135,4 @@ npm run skill:install
 - 第三方预测价与本地中位价差异超过10%时，控制台并列保留并提示口径冲突，不自动取平均。
 - 未确认任何付费请求，真实 MarketCheck 调用次数为0。
 - 浏览器交互验证：36条演示车源、收藏增删、2车横向对比、缺失 Key 费用门禁均通过；所有页面无中文残留，桌面和390px手机端无横向溢出，浏览器控制台及页面错误均为0。
-- 公开仓库交付已验证：默认分支为 `main`；英文简介与8个 Topics 已生效；Draft PR #1 指向最新提交，保持开放和 Draft 状态，可合并且无冲突，未合并主分支。
+- 公开仓库交付已验证：默认分支为 `main`；英文简介与8个 Topics 已生效；PR #1 已合并；英文默认 README 与中文 README 可双向跳转，截图和仓库内相对链接均有效。
