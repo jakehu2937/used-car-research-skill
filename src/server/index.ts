@@ -1,0 +1,330 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import express, { type NextFunction, type Request, type Response } from "express";
+import { z } from "zod";
+import { compareWithNewPrices } from "../shared/pricing";
+import type {
+  Evidence,
+  NewPriceBreakdown,
+  SearchQuery,
+  VehicleListing,
+} from "../shared/types";
+import { buildDepreciationCurve, valueListing } from "../shared/valuation";
+import { CostGate, CostGateError } from "./cost-gate";
+import { LocalDatabase } from "./database";
+import { buildDemoListings } from "./demo";
+import { getNhtsaResearch, getUsdCnyRate } from "./external";
+import {
+  deleteMarketCheckKey,
+  getMarketCheckKey,
+  saveMarketCheckKey,
+} from "./keychain";
+import {
+  type EnrichmentRequest,
+  MarketCheckEnrichmentService,
+} from "./marketcheck-enrichment";
+import { MarketCheckService } from "./marketcheck";
+
+const searchSchema = z.object({
+  market: z.literal("US").default("US"),
+  sellerType: z.enum(["dealer", "private", "auction", "unknown"]).default("dealer"),
+  make: z.string().trim().min(1),
+  model: z.string().trim().min(1),
+  years: z.tuple([z.number().int(), z.number().int()]).optional(),
+  price: z.tuple([z.number().nonnegative(), z.number().positive()]).optional(),
+  miles: z.tuple([z.number().nonnegative(), z.number().positive()]).optional(),
+  zip: z.string().trim().regex(/^\d{5}$/).optional(),
+  radiusMiles: z.number().positive().max(5_000).optional(),
+  requiredFeatures: z.array(z.string()).optional(),
+  preferredFeatures: z.array(z.string()).optional(),
+  page: z.number().int().min(1).max(4).default(1),
+});
+
+function requireListing(value: unknown): VehicleListing {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    typeof (value as VehicleListing).id !== "string" ||
+    typeof (value as VehicleListing).price !== "number"
+  ) {
+    throw new Error("车辆数据格式不完整");
+  }
+  return value as VehicleListing;
+}
+
+export function createApp(database = new LocalDatabase()): express.Express {
+  const app = express();
+  const costGate = new CostGate(database);
+  const marketCheck = new MarketCheckService(database, costGate);
+  const enrichment = new MarketCheckEnrichmentService(database, costGate);
+  app.use(express.json({ limit: "2mb" }));
+
+  app.get("/api/health", (_request, response) => {
+    response.json({ status: "ok", version: "0.1.0", market: "US-first" });
+  });
+
+  app.get("/api/settings/marketcheck", async (_request, response, next) => {
+    try {
+      response.json({ configured: Boolean(await getMarketCheckKey()) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.put("/api/settings/marketcheck", async (request, response, next) => {
+    try {
+      await saveMarketCheckKey(String(request.body?.apiKey ?? ""));
+      response.json({ configured: true });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.delete("/api/settings/marketcheck", async (_request, response, next) => {
+    try {
+      await deleteMarketCheckKey();
+      response.json({ configured: false });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/search/preview", (request, response, next) => {
+    try {
+      const query = searchSchema.parse(request.body) as SearchQuery;
+      const preview = marketCheck.preview(query);
+      if (preview.cached) {
+        response.json({ cached: true, fingerprint: preview.fingerprint });
+        return;
+      }
+      const estimate = costGate.create(
+        preview.endpoint,
+        1,
+        `${query.make} ${query.model} 第 ${query.page} 页（最多 50 条）`,
+        preview.fingerprint,
+      );
+      response.json({ cached: false, estimate });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/costs/:id/confirm", (request, response, next) => {
+    try {
+      if (request.body?.confirm !== true) {
+        response.status(400).json({ error: "需要显式确认费用" });
+        return;
+      }
+      response.json(costGate.confirm(request.params.id));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/costs", (_request, response) => {
+    response.json(costGate.list());
+  });
+
+  app.post("/api/search", async (request, response, next) => {
+    try {
+      const query = searchSchema.parse(request.body?.query) as SearchQuery;
+      response.json(
+        await marketCheck.search(query, request.body?.costPreviewId as string),
+      );
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/enrichment/preview", (request, response, next) => {
+    try {
+      const input = request.body as EnrichmentRequest;
+      if (!input?.kind || !input.vin || input.vin.trim().length < 11) {
+        response.status(400).json({ error: "kind 和有效 VIN 为必填项" });
+        return;
+      }
+      const preview = enrichment.preview(input);
+      if (preview.cached) {
+        response.json({ cached: true, fingerprint: preview.fingerprint });
+        return;
+      }
+      const estimate = costGate.create(
+        preview.endpoint,
+        1,
+        `${input.vin.toUpperCase()} · ${input.kind}`,
+        preview.fingerprint,
+      );
+      response.json({ cached: false, estimate });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/enrichment", async (request, response, next) => {
+    try {
+      response.json(
+        await enrichment.execute(
+          request.body?.request as EnrichmentRequest,
+          request.body?.costPreviewId as string | undefined,
+        ),
+      );
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/demo/listings", (_request, response) => {
+    const listings = buildDemoListings();
+    database.saveListings(listings);
+    response.json({
+      listings,
+      numFound: listings.length,
+      page: 1,
+      pageSize: 50,
+      cached: true,
+      loadedScopeLabel: `内置演示数据 ${listings.length} 条；不会产生外部调用`,
+      sourceLaunchers: [],
+    });
+  });
+
+  app.get("/api/listings", (_request, response) => {
+    response.json(database.getAllListings());
+  });
+
+  app.get("/api/listings/:key/history", (request, response) => {
+    response.json(database.getListingHistory(request.params.key));
+  });
+
+  app.get("/api/favorites", (_request, response) => {
+    response.json(database.getFavorites());
+  });
+
+  app.post("/api/favorites", (request, response, next) => {
+    try {
+      const listing = requireListing(request.body);
+      database.saveFavorite(listing);
+      response.status(201).json(listing);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.delete("/api/favorites/:key", (request, response) => {
+    database.deleteFavorite(request.params.key);
+    response.status(204).end();
+  });
+
+  app.post("/api/analysis/valuation", (request, response, next) => {
+    try {
+      const target = requireListing(request.body?.target);
+      const pool = Array.isArray(request.body?.comparables)
+        ? request.body.comparables.map(requireListing)
+        : database.getAllListings();
+      response.json(valueListing(target, pool));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/analysis/depreciation", (request, response, next) => {
+    try {
+      const listings = Array.isArray(request.body?.listings)
+        ? request.body.listings.map(requireListing)
+        : database.getAllListings();
+      response.json(buildDepreciationCurve(listings));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/analysis/new-price", (request, response, next) => {
+    try {
+      const used = requireListing(request.body?.used);
+      response.json(
+        compareWithNewPrices(
+          used,
+          request.body?.original as NewPriceBreakdown | undefined,
+          request.body?.current as NewPriceBreakdown | undefined,
+        ),
+      );
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/exchange-rate", async (_request, response, next) => {
+    try {
+      response.json(await getUsdCnyRate(database));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/nhtsa", async (request, response, next) => {
+    try {
+      const year = Number(request.query.year);
+      const make = String(request.query.make ?? "");
+      const model = String(request.query.model ?? "");
+      if (!Number.isInteger(year) || !make || !model) {
+        response.status(400).json({ error: "year、make、model 为必填项" });
+        return;
+      }
+      response.json(await getNhtsaResearch(database, year, make, model));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/api/evidence", (_request, response) => {
+    response.json(database.getEvidence());
+  });
+
+  app.post("/api/evidence", (request, response, next) => {
+    try {
+      const evidence = request.body as Evidence;
+      if (!evidence?.id || !evidence.url || !evidence.tier) {
+        throw new Error("证据记录缺少 id、url 或 tier");
+      }
+      database.saveEvidence(evidence);
+      response.status(201).json(evidence);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  const dashboardPath = resolve("dist/dashboard");
+  if (existsSync(dashboardPath)) {
+    app.use(express.static(dashboardPath));
+    app.get("/{*path}", (_request, response) => {
+      response.sendFile(resolve(dashboardPath, "index.html"));
+    });
+  }
+
+  app.use(
+    (
+      error: unknown,
+      _request: Request,
+      response: Response,
+      _next: NextFunction,
+    ) => {
+      const message = error instanceof Error ? error.message : "未知错误";
+      const status =
+        error instanceof z.ZodError
+          ? 400
+          : error instanceof CostGateError
+            ? 409
+            : message.includes("API Key")
+              ? 412
+              : 500;
+      response.status(status).json({ error: message });
+    },
+  );
+  return app;
+}
+
+if (process.env.NODE_ENV !== "test") {
+  const port = Number(process.env.PORT || 8787);
+  createApp().listen(port, "127.0.0.1", () => {
+    console.log(`Used Car Research dashboard: http://127.0.0.1:${port}`);
+  });
+}
