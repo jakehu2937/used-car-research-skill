@@ -13,8 +13,12 @@
     "start": "NODE_ENV=production tsx src/server/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
+    "smoke:local": "NODE_ENV=test tsx scripts/production-smoke.ts",
+    "smoke:public": "tsx scripts/public-smoke.ts",
+    "skill:install": "node scripts/install-skill.mjs install",
+    "skill:status": "node scripts/install-skill.mjs status",
     "security:check": "node scripts/security-check.mjs",
-    "check": "npm run test && npm run build && npm run security:check",
+    "check": "npm run test && npm run build && npm run smoke:local && npm run security:check",
     "key:set": "node scripts/keychain.mjs set",
     "key:status": "node scripts/keychain.mjs status",
     "key:delete": "node scripts/keychain.mjs delete"

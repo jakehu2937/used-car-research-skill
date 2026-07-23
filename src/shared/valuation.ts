@@ -17,6 +17,11 @@ function sameIfKnown(left?: string, right?: string): boolean {
   return !left || !right || normalize(left) === normalize(right);
 }
 
+function knownFieldMatchScore(left?: string, right?: string): number {
+  if (!left || !right) return 0.5;
+  return normalize(left) === normalize(right) ? 1 : 0;
+}
+
 function closeness(delta: number, maximum: number): number {
   return Math.max(0, 1 - delta / Math.max(maximum, 1));
 }
@@ -161,12 +166,21 @@ export function compareListing(
   if (!tier) return undefined;
 
   const differences: string[] = [];
-  const trim = normalize(target.trim) === normalize(candidate.trim) ? 1 : 0.35;
-  const engine = sameIfKnown(target.engine, candidate.engine) ? 1 : 0;
-  const drivetrain = sameIfKnown(target.drivetrain, candidate.drivetrain) ? 1 : 0;
-  const transmission = sameIfKnown(target.transmission, candidate.transmission)
-    ? 1
-    : 0;
+  const trim =
+    target.trim && candidate.trim
+      ? normalize(target.trim) === normalize(candidate.trim)
+        ? 1
+        : 0.35
+      : 0.5;
+  const engine = knownFieldMatchScore(target.engine, candidate.engine);
+  const drivetrain = knownFieldMatchScore(
+    target.drivetrain,
+    candidate.drivetrain,
+  );
+  const transmission = knownFieldMatchScore(
+    target.transmission,
+    candidate.transmission,
+  );
   const features = featureSimilarity(target.features, candidate.features);
   const configurationScore =
     trim * 12 + engine * 8 + drivetrain * 6 + transmission * 4 + features * 10;

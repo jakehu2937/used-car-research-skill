@@ -17,6 +17,26 @@ export interface NhtsaResearch {
   fetchedAt: string;
 }
 
+async function parseNhtsaResults(
+  response: Response,
+  label: string,
+): Promise<unknown[]> {
+  const payload = (await response.json()) as {
+    Count?: number;
+    Message?: string;
+    results?: unknown[];
+  };
+  const emptySuccess =
+    response.status === 400 &&
+    payload.Count === 0 &&
+    payload.Message === "Results returned successfully" &&
+    Array.isArray(payload.results);
+  if (!response.ok && !emptySuccess) {
+    throw new Error(`NHTSA ${label} 请求失败：${response.status}`);
+  }
+  return payload.results ?? [];
+}
+
 function parseEcbRate(xml: string, currency: string): number | undefined {
   const pattern = new RegExp(
     `currency=['"]${currency}['"]\\s+rate=['"]([0-9.]+)['"]`,
@@ -87,20 +107,16 @@ export async function getNhtsaResearch(
     fetch(recallUrl, { signal: AbortSignal.timeout(15_000) }),
     fetch(complaintUrl, { signal: AbortSignal.timeout(15_000) }),
   ]);
-  if (!recallResponse.ok || !complaintResponse.ok) {
-    throw new Error(
-      `NHTSA 请求失败：recalls ${recallResponse.status}, complaints ${complaintResponse.status}`,
-    );
-  }
-  const recallPayload = (await recallResponse.json()) as {
-    results?: unknown[];
-  };
-  const complaintPayload = (await complaintResponse.json()) as {
-    results?: unknown[];
-  };
+  // The recalls endpoint currently returns HTTP 400 with a successful empty
+  // result envelope for some valid year/make/model combinations. Treat only
+  // that exact envelope as an empty success; all other non-2xx responses fail.
+  const [recalls, complaints] = await Promise.all([
+    parseNhtsaResults(recallResponse, "recalls"),
+    parseNhtsaResults(complaintResponse, "complaints"),
+  ]);
   const result: NhtsaResearch = {
-    recalls: recallPayload.results ?? [],
-    complaints: complaintPayload.results ?? [],
+    recalls,
+    complaints,
     sourceUrls: [recallUrl, complaintUrl],
     fetchedAt: new Date().toISOString(),
   };

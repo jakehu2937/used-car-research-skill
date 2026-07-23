@@ -67,11 +67,15 @@ description: 用于美国二手车搜索、筛选、价格对比、市场估值�
 npm install
 npm run dev
 npm run check
+npm run smoke:public
+npm run skill:install
 ```
 
 - 开发控制台：`http://127.0.0.1:5173`
 - 构建后控制台：`http://127.0.0.1:8787`
 - 运行数据：`data/used-car.sqlite`，禁止提交。
+- `smoke:public` 只访问 ECB 和 NHTSA，付费调用为0。
+- `skill:install` 将当前仓库安全注册到个人 Codex Skills；已有同名目录时先做时间戳备份。
 
 ## 参考文件路由
 
@@ -86,11 +90,13 @@ npm run check
 - MarketCheck 标准、私人和拍卖搜索均最多50条/页，使用 `start` 分页。
 - Free 方案月费为0，但公开页面同时标明 data fee；不能把500次额度称为500次免费。
 - ECB 汇率是工作日参考汇率，不能称为实时成交汇率。
+- NHTSA 召回接口在部分有效车型没有召回时，会以 HTTP 400 返回 `Count=0` 且消息为成功的空结果；适配器只接受这一精确响应，其他非2xx仍按失败处理。
 - 当前目录原有 `skill-workbuddy/` 已移动到可恢复备份，未删除。
+- 个人 Skill 已注册为 `~/.codex/skills/used-car-research`，安全链接指向当前仓库。
 
 ## 当前进度
 
-- 已完成：项目结构、核心数据合同、本地数据库、费用门禁、MarketCheck 搜索与付费 VIN 适配、ECB/NHTSA 适配、估值/曲线/新车价算法、React 控制台、自动化测试和生产构建。
+- 已完成：项目结构、核心数据合同、本地数据库、费用门禁、MarketCheck 搜索与付费 VIN 适配、ECB/NHTSA 适配、估值/曲线/新车价算法、React 控制台、多车对比、持久收藏、自动化测试、生产构建、本地生产冒烟、免费公共数据实时冒烟和个人 Skill 注册。
 - 正在进行：GitHub 私有仓库与 Draft PR。
 - 卡点：GitHub CLI 已安装但账号尚未登录；远程仓库和 PR 需在 `gh auth login` 后创建。MarketCheck API Key 未配置，因此未执行真实付费冒烟测试。
 - 下一步：完成 GitHub 登录，推送 `main` 与 `agent/build-used-car-research-skill`，创建 Draft PR。
@@ -105,9 +111,11 @@ npm run check
 
 ### 2026-07-23 验证结果
 
-- `npm run check`：通过；6个测试文件、11项测试全部成功。
+- `npm run check`：通过；9个测试文件、20项测试全部成功。
 - TypeScript 与 Vite 生产构建：通过。
-- 敏感信息检查：通过；35个项目文件未发现 Key 或私钥。
+- 敏感信息检查：通过；42个项目文件未发现 Key 或私钥。
 - npm 官方 registry 锁文件审计：0项已知漏洞。
-- 独立临时数据库冒烟：健康检查、36条演示车源、35辆可比车估值、6点高置信度曲线和 `$0.09` Price Premium 费用预览均通过。
+- 独立临时数据库生产冒烟：正式构建页面、健康检查、36条演示车源、35辆可比车估值、6点高置信度曲线和 `$0.09` Price Premium 费用预览均通过。
+- 免费公共数据实时冒烟：ECB 参考汇率、NHTSA 召回与投诉均可用；验证车辆为 2021 Mazda CX-5，召回0条、投诉138条，付费调用为0。
+- 排序测试覆盖必须配置过滤、两级稳定排序和未知值后置；API 测试覆盖费用确认、单次令牌、搜索缓存、VIN 校验及演示数据闭环。
 - 未确认任何付费请求，真实 MarketCheck 调用次数为0。

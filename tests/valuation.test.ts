@@ -27,6 +27,18 @@ describe("local valuation", () => {
     expect(comparison?.conditionCoverage).toBeLessThan(1);
   });
 
+  it("does not award full configuration points to missing powertrain fields", () => {
+    const [target, complete, missing] = buildDemoListings();
+    missing.engine = undefined;
+    missing.drivetrain = undefined;
+    missing.transmission = undefined;
+    const completeComparison = compareListing(target, complete);
+    const missingComparison = compareListing(target, missing);
+    expect(completeComparison?.similarity).toBeGreaterThan(
+      missingComparison?.similarity ?? 0,
+    );
+  });
+
   it("returns data insufficient below the minimum sample", () => {
     const listings = buildDemoListings().slice(0, 5);
     const result = valueListing(listings[0], listings);

@@ -113,6 +113,9 @@ export class LocalDatabase {
         listing_key, price, miles, source, seen_at
       ) VALUES (?, ?, ?, ?, ?)
     `);
+    const refreshFavorite = this.db.prepare(`
+      UPDATE favorites SET payload = ? WHERE listing_key = ?
+    `);
 
     // A transaction keeps each search page and its snapshots consistent.
     this.db.exec("BEGIN");
@@ -133,6 +136,9 @@ export class LocalDatabase {
           listing.source,
           observedAt,
         );
+        // A watched VIN should show the latest observed price and metadata
+        // while keeping its original favorite timestamp and local history.
+        refreshFavorite.run(JSON.stringify(listing), key);
       }
       this.db.exec("COMMIT");
     } catch (error) {

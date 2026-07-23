@@ -139,8 +139,12 @@ export function createApp(database = new LocalDatabase()): express.Express {
   app.post("/api/enrichment/preview", (request, response, next) => {
     try {
       const input = request.body as EnrichmentRequest;
-      if (!input?.kind || !input.vin || input.vin.trim().length < 11) {
-        response.status(400).json({ error: "kind 和有效 VIN 为必填项" });
+      const normalizedVin = input?.vin?.trim().toUpperCase() ?? "";
+      if (
+        !input?.kind ||
+        !/^[A-HJ-NPR-Z0-9]{17}$/.test(normalizedVin)
+      ) {
+        response.status(400).json({ error: "kind 和有效17位 VIN 为必填项" });
         return;
       }
       const preview = enrichment.preview(input);

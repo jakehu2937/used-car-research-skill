@@ -18,22 +18,20 @@ import type {
   ValuationReport,
   VehicleListing,
 } from "../../src/shared/types";
+import {
+  configurationScore,
+  sortListings,
+  type SortKey,
+} from "../../src/shared/sorting";
 import { api } from "./api";
 
-type View = "search" | "compare" | "research" | "mods" | "costs";
-type SortKey =
-  | "best"
-  | "price-asc"
-  | "price-desc"
-  | "miles"
-  | "year"
-  | "distance"
-  | "days"
-  | "drop"
-  | "configuration"
-  | "evidence"
-  | "retained";
-
+type View =
+  | "search"
+  | "favorites"
+  | "compare"
+  | "research"
+  | "mods"
+  | "costs";
 interface ExchangeRate {
   rate: number;
   referenceDate: string;
@@ -99,91 +97,6 @@ function vehicleKey(listing: VehicleListing): string {
   return listing.vin || listing.id;
 }
 
-function configurationScore(
-  listing: VehicleListing,
-  query: SearchQuery,
-): number {
-  const features = new Set(listing.features.map((item) => item.toLowerCase()));
-  const required = query.requiredFeatures ?? [];
-  const preferred = query.preferredFeatures ?? [];
-  const requiredScore = required.length
-    ? required.filter((item) => features.has(item.toLowerCase())).length /
-      required.length
-    : 1;
-  const preferredScore = preferred.length
-    ? preferred.filter((item) => features.has(item.toLowerCase())).length /
-      preferred.length
-    : 1;
-  return requiredScore * 70 + preferredScore * 30;
-}
-
-function includesRequired(
-  listing: VehicleListing,
-  query: SearchQuery,
-): boolean {
-  const features = new Set(listing.features.map((item) => item.toLowerCase()));
-  return (query.requiredFeatures ?? []).every((item) =>
-    features.has(item.toLowerCase()),
-  );
-}
-
-function sortListings(
-  listings: VehicleListing[],
-  primarySort: SortKey,
-  query: SearchQuery,
-  secondarySort?: SortKey,
-): VehicleListing[] {
-  const copy = [...listings].filter((listing) =>
-    includesRequired(listing, query),
-  );
-  const compareBy = (
-    sortKey: SortKey,
-    left: VehicleListing,
-    right: VehicleListing,
-  ): number => {
-    switch (sortKey) {
-      case "price-asc":
-        return left.price - right.price;
-      case "price-desc":
-        return right.price - left.price;
-      case "miles":
-        return left.miles - right.miles;
-      case "year":
-        return right.year - left.year;
-      case "distance":
-        return (left.distanceMiles ?? Infinity) - (right.distanceMiles ?? Infinity);
-      case "days":
-        return (left.daysOnMarket ?? Infinity) - (right.daysOnMarket ?? Infinity);
-      case "drop":
-        return (right.priceDrop ?? 0) - (left.priceDrop ?? 0);
-      case "configuration":
-        return (
-          configurationScore(right, query) - configurationScore(left, query)
-        );
-      case "evidence":
-        return right.evidenceCompleteness - left.evidenceCompleteness;
-      case "retained":
-        return (
-          left.price / (left.msrp || left.price) -
-          right.price / (right.msrp || right.price)
-        );
-      default:
-        return (
-          configurationScore(right, query) +
-          right.evidenceCompleteness -
-          configurationScore(left, query) -
-          left.evidenceCompleteness
-        );
-    }
-  };
-  return copy.sort((left, right) => {
-    const primary = compareBy(primarySort, left, right);
-    return primary !== 0 || !secondarySort
-      ? primary
-      : compareBy(secondarySort, left, right);
-  });
-}
-
 function Metric({
   label,
   value,
@@ -221,6 +134,7 @@ function EmptyState({
 export function App() {
   const [view, setView] = useState<View>("search");
   const [query, setQuery] = useState<SearchQuery>(DEFAULT_QUERY);
+  const [lastExecutedQuery, setLastExecutedQuery] = useState<SearchQuery>();
   const [listings, setListings] = useState<VehicleListing[]>([]);
   const [selected, setSelected] = useState<VehicleListing>();
   const [searchMeta, setSearchMeta] = useState<SearchResponse>();
@@ -233,16 +147,34 @@ export function App() {
   const [error, setError] = useState("");
   const [exchange, setExchange] = useState<ExchangeRate>();
   const [favorites, setFavorites] = useState<VehicleListing[]>([]);
+  const [compareKeys, setCompareKeys] = useState<string[]>([]);
   const [keyConfigured, setKeyConfigured] = useState(false);
 
   const visibleListings = useMemo(
     () => sortListings(listings, sort, query, secondarySort),
     [listings, query, secondarySort, sort],
   );
+  const comparisonListings = useMemo(() => {
+    const available = new Map<string, VehicleListing>();
+    [...listings, ...favorites].forEach((listing) =>
+      available.set(vehicleKey(listing), listing),
+    );
+    return compareKeys
+      .map((key) => available.get(key))
+      .filter((listing): listing is VehicleListing => Boolean(listing));
+  }, [compareKeys, favorites, listings]);
 
   useEffect(() => {
     void api<ExchangeRate>("/api/exchange-rate")
       .then(setExchange)
+      .catch(() => undefined);
+    void api<VehicleListing[]>("/api/listings")
+      .then((stored) => {
+        if (!stored.length) return;
+        setListings(stored);
+        setSelected((current) => current ?? stored[0]);
+        setMessage(`已恢复本机保存的 ${stored.length} 条车源记录。`);
+      })
       .catch(() => undefined);
     void refreshFavorites();
     void api<{ configured: boolean }>("/api/settings/marketcheck")
@@ -261,7 +193,11 @@ export function App() {
     incoming.forEach((item) => map.set(vehicleKey(item), item));
     const merged = [...map.values()];
     setListings(merged);
-    if (!selected && merged.length) setSelected(merged[0]);
+    if (replace) {
+      setSelected(merged[0]);
+    } else if (!selected && merged.length) {
+      setSelected(merged[0]);
+    }
   }
 
   async function loadDemo() {
@@ -322,6 +258,7 @@ export function App() {
       setSearchMeta(result);
       mergeListings(result.listings, nextQuery.page === 1);
       setQuery(nextQuery);
+      setLastExecutedQuery(nextQuery);
       setMessage(
         result.cached
           ? "已使用24小时本地缓存，新增调用 0 次。"
@@ -366,8 +303,21 @@ export function App() {
     await refreshFavorites();
   }
 
+  function toggleCompare(listing: VehicleListing) {
+    const key = vehicleKey(listing);
+    setCompareKeys((current) => {
+      if (current.includes(key)) return current.filter((item) => item !== key);
+      if (current.length >= 4) {
+        setError("横向对比最多选择4辆车，请先移除一辆。");
+        return current;
+      }
+      return [...current, key];
+    });
+  }
+
   const navigation: Array<{ id: View; label: string; caption: string }> = [
     { id: "search", label: "搜车", caption: "聚合与筛选" },
+    { id: "favorites", label: "收藏", caption: "持续跟踪" },
     { id: "compare", label: "估值", caption: "新车价与贬值" },
     { id: "research", label: "车型研究", caption: "召回、口碑、通病" },
     { id: "mods", label: "改装规划", caption: "合规与适配" },
@@ -422,10 +372,10 @@ export function App() {
               <strong>{exchange ? exchange.rate.toFixed(4) : "—"}</strong>
               <small>{exchange?.referenceDate || "ECB 每日参考"}</small>
             </div>
-            <div className="saved-pill">
+            <button className="saved-pill" onClick={() => setView("favorites")}>
               <span>收藏</span>
               <strong>{favorites.length}</strong>
-            </div>
+            </button>
           </div>
         </header>
 
@@ -435,6 +385,15 @@ export function App() {
             {error || message}
             <button onClick={() => (error ? setError("") : setMessage(""))}>×</button>
           </div>
+        )}
+
+        {!!comparisonListings.length && (
+          <ComparisonTray
+            listings={comparisonListings}
+            onRemove={toggleCompare}
+            onOpen={() => setView("compare")}
+            onClear={() => setCompareKeys([])}
+          />
         )}
 
         {view === "search" && (
@@ -452,20 +411,41 @@ export function App() {
             setSecondarySort={setSecondarySort}
             busy={busy}
             favorites={favorites}
+            compareKeys={compareKeys}
             onFavorite={toggleFavorite}
+            onCompare={toggleCompare}
             onDemo={loadDemo}
             onSearch={() => previewSearch({ ...query, page: 1 })}
             onLoadMore={() =>
-              previewSearch({ ...query, page: Math.min(query.page + 1, 4) })
+              lastExecutedQuery &&
+              previewSearch({
+                ...lastExecutedQuery,
+                page: Math.min(lastExecutedQuery.page + 1, 4),
+              })
             }
+            loadedPage={lastExecutedQuery?.page ?? 0}
+          />
+        )}
+        {view === "favorites" && (
+          <FavoritesView
+            favorites={favorites}
+            compareKeys={compareKeys}
+            onFavorite={toggleFavorite}
+            onCompare={toggleCompare}
+            onOpen={(listing) => {
+              setSelected(listing);
+              setView("compare");
+            }}
           />
         )}
         {view === "compare" && (
           <CompareView
             listings={listings}
+            comparisonListings={comparisonListings}
             selected={selected}
             setSelected={setSelected}
             zip={query.zip}
+            onRemoveComparison={toggleCompare}
           />
         )}
         {view === "research" && <ResearchView selected={selected} />}
@@ -531,10 +511,13 @@ function SearchView({
   setSecondarySort,
   busy,
   favorites,
+  compareKeys,
   onFavorite,
+  onCompare,
   onDemo,
   onSearch,
   onLoadMore,
+  loadedPage,
 }: {
   query: SearchQuery;
   setQuery: (query: SearchQuery) => void;
@@ -549,10 +532,13 @@ function SearchView({
   setSecondarySort: (sort: SortKey) => void;
   busy: boolean;
   favorites: VehicleListing[];
+  compareKeys: string[];
   onFavorite: (listing: VehicleListing) => void;
+  onCompare: (listing: VehicleListing) => void;
   onDemo: () => void;
   onSearch: () => void;
   onLoadMore: () => void;
+  loadedPage: number;
 }) {
   const set = (field: keyof SearchQuery, value: unknown) =>
     setQuery({ ...query, [field]: value });
@@ -685,6 +671,7 @@ function SearchView({
                 const favorite = favorites.some(
                   (item) => vehicleKey(item) === vehicleKey(listing),
                 );
+                const comparing = compareKeys.includes(vehicleKey(listing));
                 return (
                   <button
                     key={vehicleKey(listing)}
@@ -714,10 +701,22 @@ function SearchView({
                     >
                       {favorite ? "★" : "☆"}
                     </span>
+                    <span
+                      className={comparing ? "compare-toggle active" : "compare-toggle"}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onCompare(listing);
+                      }}
+                      title={comparing ? "移出横向对比" : "加入横向对比"}
+                    >
+                      {comparing ? "✓" : "+"}
+                    </span>
                   </button>
                 );
               })}
-              {query.page < 4 && allListings.length < (searchMeta?.numFound ?? 0) && (
+              {loadedPage > 0 &&
+                loadedPage < 4 &&
+                allListings.length < (searchMeta?.numFound ?? 0) && (
                 <button className="button load-more" onClick={onLoadMore} disabled={busy}>
                   再加载50条并预览费用
                 </button>
@@ -784,6 +783,100 @@ function SortSelect({
         ))}
       </select>
     </label>
+  );
+}
+
+function ComparisonTray({
+  listings,
+  onRemove,
+  onOpen,
+  onClear,
+}: {
+  listings: VehicleListing[];
+  onRemove: (listing: VehicleListing) => void;
+  onOpen: () => void;
+  onClear: () => void;
+}) {
+  return (
+    <div className="compare-tray">
+      <div className="compare-tray-title">
+        <span>横向对比</span>
+        <strong>{listings.length}/4</strong>
+      </div>
+      <div className="compare-chips">
+        {listings.map((listing) => (
+          <button key={vehicleKey(listing)} onClick={() => onRemove(listing)}>
+            <span>{listing.year} {listing.make} {listing.model}</span>
+            <small>{money(listing.price)} · 点击移除</small>
+          </button>
+        ))}
+      </div>
+      <button className="button ghost" onClick={onClear}>清空</button>
+      <button className="button primary" onClick={onOpen}>查看对比</button>
+    </div>
+  );
+}
+
+function FavoritesView({
+  favorites,
+  compareKeys,
+  onFavorite,
+  onCompare,
+  onOpen,
+}: {
+  favorites: VehicleListing[];
+  compareKeys: string[];
+  onFavorite: (listing: VehicleListing) => void;
+  onCompare: (listing: VehicleListing) => void;
+  onOpen: (listing: VehicleListing) => void;
+}) {
+  return (
+    <div className="view-stack">
+      <section className="favorites-header">
+        <div>
+          <p className="eyebrow">LOCAL WATCHLIST</p>
+          <h2>收藏与持续跟踪</h2>
+          <p>收藏保存在本机 SQLite。再次搜到同一 VIN 时会继续记录挂牌价变化。</p>
+        </div>
+        <strong>{favorites.length} 辆</strong>
+      </section>
+      {!favorites.length ? (
+        <EmptyState title="还没有收藏车辆">
+          在搜车结果中点击星标。收藏数据只保存在本机，不会提交到 GitHub。
+        </EmptyState>
+      ) : (
+        <section className="favorite-grid">
+          {favorites.map((listing) => {
+            const comparing = compareKeys.includes(vehicleKey(listing));
+            return (
+              <article key={vehicleKey(listing)} className="favorite-card">
+                <div className="favorite-card-top">
+                  <span>{listing.year}</span>
+                  <button onClick={() => void onFavorite(listing)}>移除收藏</button>
+                </div>
+                <h3>{listing.make} {listing.model}</h3>
+                <p>{listing.trim || "配置待核实"}</p>
+                <strong>{money(listing.price)}</strong>
+                <dl>
+                  <div><dt>里程</dt><dd>{number(listing.miles)} mi</dd></div>
+                  <div><dt>地区</dt><dd>{listing.city || "—"}, {listing.state || "—"}</dd></div>
+                  <div><dt>在售</dt><dd>{number(listing.daysOnMarket)} 天</dd></div>
+                  <div><dt>资料</dt><dd>{listing.evidenceCompleteness}%</dd></div>
+                </dl>
+                <div className="favorite-actions">
+                  <button className="button ghost" onClick={() => onCompare(listing)}>
+                    {comparing ? "移出对比" : "加入对比"}
+                  </button>
+                  <button className="button primary" onClick={() => onOpen(listing)}>
+                    进入估值
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -878,19 +971,24 @@ function VehicleDetail({
 
 function CompareView({
   listings,
+  comparisonListings,
   selected,
   setSelected,
   zip,
+  onRemoveComparison,
 }: {
   listings: VehicleListing[];
+  comparisonListings: VehicleListing[];
   selected?: VehicleListing;
   setSelected: (listing: VehicleListing) => void;
   zip?: string;
+  onRemoveComparison: (listing: VehicleListing) => void;
 }) {
   const [valuation, setValuation] = useState<ValuationReport>();
   const [curve, setCurve] = useState<DepreciationCurve>();
   const [comparison, setComparison] = useState<PriceComparison>();
   const [error, setError] = useState("");
+  const [pricePromptCopied, setPricePromptCopied] = useState(false);
   const [inputs, setInputs] = useState({
     originalBase: selected?.msrp ?? 0,
     originalOptions: 0,
@@ -905,23 +1003,40 @@ function CompareView({
   });
 
   useEffect(() => {
-    if (selected) {
-      setInputs((value) => ({ ...value, originalBase: selected.msrp ?? value.originalBase }));
-    }
+    setInputs((value) => ({
+      ...value,
+      originalBase: selected?.msrp ?? 0,
+      originalOptions: 0,
+      originalDestination: 0,
+      currentBase: 0,
+      currentOptions: 0,
+      currentDestination: 0,
+      incentives: 0,
+    }));
+    // Analysis results belong to one target vehicle. Clear them immediately
+    // when the target changes so stale conclusions cannot appear under a new VIN.
+    setValuation(undefined);
+    setCurve(undefined);
+    setComparison(undefined);
   }, [selected]);
 
   async function runValuation() {
     if (!selected) return;
     setError("");
     try {
+      const sameModelPool = listings.filter(
+        (listing) =>
+          listing.make.toLowerCase() === selected.make.toLowerCase() &&
+          listing.model.toLowerCase() === selected.model.toLowerCase(),
+      );
       const [value, depreciation] = await Promise.all([
         api<ValuationReport>("/api/analysis/valuation", {
           method: "POST",
-          body: JSON.stringify({ target: selected, comparables: listings }),
+          body: JSON.stringify({ target: selected, comparables: sameModelPool }),
         }),
         api<DepreciationCurve>("/api/analysis/depreciation", {
           method: "POST",
-          body: JSON.stringify({ listings }),
+          body: JSON.stringify({ listings: sameModelPool }),
         }),
       ]);
       setValuation(value);
@@ -983,6 +1098,13 @@ function CompareView({
   return (
     <div className="view-stack">
       {error && <div className="notice error">{error}</div>}
+      {!!comparisonListings.length && (
+        <VehicleComparisonMatrix
+          listings={comparisonListings}
+          onSelect={setSelected}
+          onRemove={onRemoveComparison}
+        />
+      )}
       <section className="analysis-header">
         <div>
           <p className="eyebrow">TARGET VEHICLE</p>
@@ -1063,10 +1185,33 @@ function CompareView({
 
       {selected && (
         <section className="new-price-card">
-          <div>
-            <p className="eyebrow">USED VS. NEW</p>
-            <h2>当年新车价与当前同配新车价</h2>
-            <p>免费证据优先。只有确认为实际安装的原厂选装才能计入。</p>
+          <div className="new-price-heading">
+            <div>
+              <p className="eyebrow">USED VS. NEW</p>
+              <h2>当年新车价与当前同配新车价</h2>
+              <p>免费证据优先。只有确认为实际安装的原厂选装才能计入。</p>
+            </div>
+            <button
+              className="button ghost"
+              onClick={async () => {
+                const prompt = `请使用 used-car-research-skill 核验以下车辆的新车价格：
+- 车辆：${selected.year} ${selected.make} ${selected.model} ${selected.trim || ""}
+- 动力/驱动：${selected.engine || "待核实"} / ${selected.drivetrain || "待核实"}
+- VIN：${selected.vin || "未提供"}
+- 购车 ZIP/州：${zip || selected.state || "待提供"}
+
+请先免费查找 VIN 对应 OEM/经销商原始窗贴、OEM 历史价目表和官方配置目录；分别列出基础 MSRP、实际安装的原厂选装、目的地费及配置后 MSRP。不要把“可选配置”推断为“已安装配置”。
+
+再映射当前同级、同动力和必要配置的新车，使用 OEM 官方 Build & Price 或官方库存，列出当前基础 MSRP、选装、目的地费、适用优惠及估算落地价。税费与经销商费用必须分列并注明州和日期。
+
+如免费证据仍不足，请先给出缺失项和价格区间，再说明 NeoVIN（约 $0.08）或 Premium Plus（约 $0.13）哪一种调用更省，并等待我确认费用。`;
+                await navigator.clipboard.writeText(prompt);
+                setPricePromptCopied(true);
+                window.setTimeout(() => setPricePromptCopied(false), 1500);
+              }}
+            >
+              {pricePromptCopied ? "已复制" : "复制 OEM 价格研究任务"}
+            </button>
           </div>
           <div className="price-form-grid">
             <fieldset>
@@ -1101,6 +1246,97 @@ function CompareView({
         </section>
       )}
     </div>
+  );
+}
+
+function VehicleComparisonMatrix({
+  listings,
+  onSelect,
+  onRemove,
+}: {
+  listings: VehicleListing[];
+  onSelect: (listing: VehicleListing) => void;
+  onRemove: (listing: VehicleListing) => void;
+}) {
+  const rows: Array<{
+    label: string;
+    render: (listing: VehicleListing) => string;
+  }> = [
+    { label: "挂牌价", render: (listing) => money(listing.price) },
+    { label: "年款", render: (listing) => String(listing.year) },
+    { label: "配置", render: (listing) => listing.trim || "待核实" },
+    { label: "里程", render: (listing) => `${number(listing.miles)} mi` },
+    { label: "已知 MSRP", render: (listing) => money(listing.msrp) },
+    {
+      label: "保值率",
+      render: (listing) =>
+        listing.msrp
+          ? `${((listing.price / listing.msrp) * 100).toFixed(1)}%`
+          : "待核实",
+    },
+    { label: "动力", render: (listing) => listing.engine || "待核实" },
+    { label: "驱动", render: (listing) => listing.drivetrain || "待核实" },
+    {
+      label: "产权/事故",
+      render: (listing) =>
+        `${listing.condition.titleStatus || "unknown"} / ${
+          listing.condition.accidentReported === undefined
+            ? "事故未知"
+            : listing.condition.accidentReported
+              ? "有披露"
+              : "未披露"
+        }`,
+    },
+    {
+      label: "资料完整度",
+      render: (listing) => `${listing.evidenceCompleteness}%`,
+    },
+  ];
+
+  return (
+    <section className="comparison-matrix-card">
+      <div className="section-toolbar">
+        <div>
+          <p className="eyebrow">SIDE-BY-SIDE</p>
+          <h2>最多4辆车横向对比</h2>
+        </div>
+        <small>点击车辆标题可切换下方估值目标</small>
+      </div>
+      <div className="table-wrap">
+        <table className="comparison-matrix">
+          <thead>
+            <tr>
+              <th>指标</th>
+              {listings.map((listing) => (
+                <th key={vehicleKey(listing)}>
+                  <button onClick={() => onSelect(listing)}>
+                    {listing.year} {listing.make} {listing.model}
+                    <small>{listing.trim || "配置待核实"}</small>
+                  </button>
+                  <button
+                    className="matrix-remove"
+                    onClick={() => onRemove(listing)}
+                    title="移出对比"
+                  >
+                    ×
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.label}>
+                <th>{row.label}</th>
+                {listings.map((listing) => (
+                  <td key={vehicleKey(listing)}>{row.render(listing)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
@@ -1262,6 +1498,23 @@ function ResearchView({ selected }: { selected?: VehicleListing }) {
   const [research, setResearch] = useState<NhtsaResearch>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const codexPrompt = selected
+    ? `请使用 used-car-research-skill 研究以下车型：
+- 车辆：${selected.year} ${selected.make} ${selected.model} ${selected.trim || ""}
+- 动力/驱动：${selected.engine || "待核实"} / ${selected.drivetrain || "待核实"}
+- VIN：${selected.vin || "未提供"}
+
+请定向检索 NHTSA、OEM 召回/TSB/保修资料、成熟车型论坛、Reddit、长期车主视频和专业维修资料，回答：
+1. 真实长期使用感受与优缺点；
+2. 官方已知问题、重复车主报告和单一个案分别有哪些；
+3. 建议重点检查的机械、电气、车身和保养项目；
+4. 常见维修费用区间和预防性维护建议；
+5. 哪些年款、动力或配置不适用这些结论。
+
+每条结论附 URL、访问日期、适用范围和 A/B/C/D 证据等级。只有官方证据，或至少3条独立报告且覆盖2个域名时，才能称为“通病”。投诉数量没有销量分母时不要计算故障率。论坛只做定向检索和短摘要，不批量抓取。`
+    : "请先在搜车页选择车辆。";
 
   async function load() {
     if (!selected) return;
@@ -1341,6 +1594,27 @@ function ResearchView({ selected }: { selected?: VehicleListing }) {
           <li>论坛仅做定向检索和短摘要，不批量抓取或复制正文。</li>
           <li>投诉数量不等于发生率；缺少销量分母时不会计算故障率。</li>
         </ul>
+      </section>
+      <section className="research-prompt-card">
+        <div className="prompt-heading">
+          <div>
+            <p className="eyebrow">CODEX DEEP RESEARCH</p>
+            <h2>论坛、口碑与维修研究任务</h2>
+          </div>
+          <span>不接入 OpenAI API</span>
+        </div>
+        <pre>{codexPrompt}</pre>
+        <button
+          className="button primary"
+          disabled={!selected}
+          onClick={async () => {
+            await navigator.clipboard.writeText(codexPrompt);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+          }}
+        >
+          {copied ? "已复制" : "复制并交给 Codex"}
+        </button>
       </section>
     </div>
   );
