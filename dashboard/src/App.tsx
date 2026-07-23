@@ -769,9 +769,12 @@ const SORT_OPTIONS: Array<[SortKey, string]> = [
   ["distance", "距离最近"],
   ["days", "上架时间最短"],
   ["drop", "降价最多"],
+  ["drop-percent", "降价比例最大"],
   ["configuration", "配置匹配度"],
   ["evidence", "资料完整度"],
-  ["retained", "折价幅度最大"],
+  ["msrp-savings", "相对已知 MSRP 节省最多"],
+  ["retained", "相对已知 MSRP 折价最大"],
+  ["retained-high", "保值率最高"],
 ];
 
 function SortSelect({

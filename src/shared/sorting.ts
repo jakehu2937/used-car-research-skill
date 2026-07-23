@@ -9,9 +9,38 @@ export type SortKey =
   | "distance"
   | "days"
   | "drop"
+  | "drop-percent"
   | "configuration"
   | "evidence"
-  | "retained";
+  | "msrp-savings"
+  | "retained"
+  | "retained-high";
+
+function retainedValue(listing: VehicleListing): number | undefined {
+  return listing.msrp && listing.msrp > 0
+    ? listing.price / listing.msrp
+    : undefined;
+}
+
+function priceDropPercent(listing: VehicleListing): number {
+  const drop = listing.priceDrop ?? 0;
+  const reference = listing.price + drop;
+  return reference > 0 ? drop / reference : 0;
+}
+
+function compareKnownAscending(left?: number, right?: number): number {
+  if (left === undefined && right === undefined) return 0;
+  if (left === undefined) return 1;
+  if (right === undefined) return -1;
+  return left - right;
+}
+
+function compareKnownDescending(left?: number, right?: number): number {
+  if (left === undefined && right === undefined) return 0;
+  if (left === undefined) return 1;
+  if (right === undefined) return -1;
+  return right - left;
+}
 
 export function configurationScore(
   listing: VehicleListing,
@@ -69,21 +98,36 @@ export function sortListings(
       case "year":
         return right.year - left.year;
       case "distance":
-        return (left.distanceMiles ?? Infinity) - (right.distanceMiles ?? Infinity);
+        return compareKnownAscending(
+          left.distanceMiles,
+          right.distanceMiles,
+        );
       case "days":
-        return (left.daysOnMarket ?? Infinity) - (right.daysOnMarket ?? Infinity);
+        return compareKnownAscending(left.daysOnMarket, right.daysOnMarket);
       case "drop":
         return (right.priceDrop ?? 0) - (left.priceDrop ?? 0);
+      case "drop-percent":
+        return priceDropPercent(right) - priceDropPercent(left);
       case "configuration":
         return (
           configurationScore(right, query) - configurationScore(left, query)
         );
       case "evidence":
         return right.evidenceCompleteness - left.evidenceCompleteness;
+      case "msrp-savings":
+        return compareKnownDescending(
+          left.msrp ? left.msrp - left.price : undefined,
+          right.msrp ? right.msrp - right.price : undefined,
+        );
       case "retained":
-        return (
-          left.price / (left.msrp || left.price) -
-          right.price / (right.msrp || right.price)
+        return compareKnownAscending(
+          retainedValue(left),
+          retainedValue(right),
+        );
+      case "retained-high":
+        return compareKnownDescending(
+          retainedValue(left),
+          retainedValue(right),
         );
       default:
         return (

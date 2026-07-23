@@ -58,4 +58,33 @@ describe("local sorting", () => {
       configurationScore(partial, query),
     );
   });
+
+  it("sorts price-drop percentage independently from absolute discount", () => {
+    const [first, second] = buildDemoListings();
+    first.price = 20_000;
+    first.priceDrop = 1_000;
+    second.price = 40_000;
+    second.priceDrop = 1_500;
+    expect(
+      sortListings([first, second], "drop", baseQuery)[0].id,
+    ).toBe(second.id);
+    expect(
+      sortListings([first, second], "drop-percent", baseQuery)[0].id,
+    ).toBe(first.id);
+  });
+
+  it("keeps missing evidence after known distance and MSRP values", () => {
+    const [known, missing] = buildDemoListings();
+    missing.distanceMiles = undefined;
+    missing.msrp = undefined;
+    expect(sortListings([missing, known], "distance", baseQuery)[0].id).toBe(
+      known.id,
+    );
+    expect(
+      sortListings([missing, known], "msrp-savings", baseQuery)[0].id,
+    ).toBe(known.id);
+    expect(
+      sortListings([missing, known], "retained-high", baseQuery)[0].id,
+    ).toBe(known.id);
+  });
 });
