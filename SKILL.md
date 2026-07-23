@@ -97,13 +97,15 @@ npm run skill:install
 - 内置36条演示车源只存在于当前页面和请求，不写入正式库存；早期版本遗留的 `DEMO…CX5VIN` 合成记录会在启动时精确清理。
 - 当前目录原有 `skill-workbuddy/` 已移动到可恢复备份，未删除。
 - 个人 Skill 已注册为 `~/.codex/skills/used-car-research`，安全链接指向当前仓库。
+- GitHub 私有仓库为 `jakehu2937/used-car-research-skill`，默认分支为 `main`。
+- Draft PR 为 `#1 Build used-car research skill and local dashboard`，目标 `main`，来源分支 `agent/build-used-car-research-skill`。
 
 ## 当前进度
 
-- 已完成：项目结构、核心数据合同、本地数据库、费用门禁、MarketCheck 搜索与付费 VIN 适配、ECB/NHTSA 适配、估值/曲线/新车价算法、React 控制台、多车对比、持久收藏、单车挂牌轨迹可视化、自动化测试、生产构建、本地生产冒烟、免费公共数据实时冒烟和个人 Skill 注册。
-- 正在进行：GitHub 私有仓库与 Draft PR。
-- 卡点：GitHub CLI 已安装但账号尚未登录；远程仓库和 PR 需在 `gh auth login` 后创建。MarketCheck API Key 未配置，因此未执行真实付费冒烟测试。
-- 下一步：完成 GitHub 登录，推送 `main` 与 `agent/build-used-car-research-skill`，创建 Draft PR。
+- 已完成：项目结构、核心数据合同、本地数据库、费用门禁、MarketCheck 搜索与付费 VIN 适配、ECB/NHTSA 适配、估值/曲线/新车价算法、React 控制台、多车对比、持久收藏、单车挂牌轨迹可视化、自动化测试、生产构建、本地生产冒烟、免费公共数据实时冒烟、个人 Skill 注册、GitHub 私有仓库和 Draft PR。
+- 正在进行：等待用户审阅 Draft PR；未自动合并 `main`。
+- 卡点：MarketCheck API Key 未配置，因此未执行真实付费冒烟测试。这不影响演示、本地分析和免费公共数据能力，真实付费验证仍需用户先确认预算。
+- 下一步：审阅 Draft PR；准备真实搜车时，在本地设置页保存 MarketCheck Key，并先确认一页 `$0.002` 预算。
 
 ## 验证基准
 
@@ -128,3 +130,4 @@ npm run skill:install
 - 本地排序已覆盖降价金额、降价比例、相对已知 MSRP 节省金额、折价幅度和保值率；缺少相关证据的车辆排在已知值之后。
 - 第三方预测价与本地中位价差异超过10%时，控制台并列保留并提示口径冲突，不自动取平均。
 - 未确认任何付费请求，真实 MarketCheck 调用次数为0。
+- GitHub 交付已验证：私有仓库默认分支为 `main`；Draft PR #1 为开放状态，包含5个功能提交，未合并主分支。
