@@ -1,0 +1,45 @@
+{
+  "name": "used-car-research-skill",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A local-first Codex Skill and research cockpit for US used-car search, valuation, depreciation, ownership evidence, and modification planning.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"tsx watch src/server/index.ts\" \"vite --config dashboard/vite.config.ts\"",
+    "build": "tsc --noEmit && vite build --config dashboard/vite.config.ts",
+    "start": "NODE_ENV=production tsx src/server/index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke:local": "NODE_ENV=test tsx scripts/production-smoke.ts",
+    "smoke:public": "tsx scripts/public-smoke.ts",
+    "skill:install": "node scripts/install-skill.mjs install",
+    "skill:status": "node scripts/install-skill.mjs status",
+    "security:check": "node scripts/security-check.mjs",
+    "check": "npm run test && npm run build && npm run smoke:local && npm run security:check",
+    "key:set": "node scripts/keychain.mjs set",
+    "key:status": "node scripts/keychain.mjs status",
+    "key:delete": "node scripts/keychain.mjs delete"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "recharts": "^3.1.2",
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.18.1",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "@vitejs/plugin-react": "^5.0.2",
+    "concurrently": "^9.2.1",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.5",
+    "vitest": "^3.2.4"
+  }
+}
