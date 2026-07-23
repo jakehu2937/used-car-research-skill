@@ -97,15 +97,18 @@ npm run skill:install
 - 内置36条演示车源只存在于当前页面和请求，不写入正式库存；早期版本遗留的 `DEMO…CX5VIN` 合成记录会在启动时精确清理。
 - 当前目录原有 `skill-workbuddy/` 已移动到可恢复备份，未删除。
 - 个人 Skill 已注册为 `~/.codex/skills/used-car-research`，安全链接指向当前仓库。
-- GitHub 私有仓库为 `jakehu2937/used-car-research-skill`，默认分支为 `main`。
-- Draft PR 为 `#1 Build used-car research skill and local dashboard`，目标 `main`，来源分支 `agent/build-used-car-research-skill`。
+- GitHub 公开仓库为 `jakehu2937/used-car-research-skill`，默认分支为 `main`；仓库简介和 Topics 已按公开产品完善。
+- Draft PR 为 `#1 Launch UCR/01 used-car research cockpit`，目标 `main`，来源分支 `agent/build-used-car-research-skill`。
+- 本地控制台的产品标识为 `UCR/01`，所有页面及用户可见 API 提示均为英文。
+- 当前视觉系统采用 carbon black、cold white 和 racing red，使用直线网格、紧凑数据排版和低圆角；桌面与 390px 手机布局均不得横向溢出。
+- GitHub README 使用 `docs/screenshots/` 下的库存、估值、Ownership 和手机端实机截图作为公开产品介绍。
 
 ## 当前进度
 
-- 已完成：项目结构、核心数据合同、本地数据库、费用门禁、MarketCheck 搜索与付费 VIN 适配、ECB/NHTSA 适配、估值/曲线/新车价算法、React 控制台、多车对比、持久收藏、单车挂牌轨迹可视化、自动化测试、生产构建、本地生产冒烟、免费公共数据实时冒烟、个人 Skill 注册、GitHub 私有仓库和 Draft PR。
+- 已完成：项目结构、核心数据合同、本地数据库、费用门禁、MarketCheck 搜索与付费 VIN 适配、ECB/NHTSA 适配、估值/曲线/新车价算法、React 控制台、多车对比、持久收藏、单车挂牌轨迹可视化、全站英文化、UCR/01 响应式视觉重构、英文公开 README、实机产品截图、自动化测试、生产构建、本地生产冒烟、免费公共数据实时冒烟、个人 Skill 注册、GitHub 公开仓库和 Draft PR。
 - 正在进行：等待用户审阅 Draft PR；未自动合并 `main`。
 - 卡点：MarketCheck API Key 未配置，因此未执行真实付费冒烟测试。这不影响演示、本地分析和免费公共数据能力，真实付费验证仍需用户先确认预算。
-- 下一步：审阅 Draft PR；准备真实搜车时，在本地设置页保存 MarketCheck Key，并先确认一页 `$0.002` 预算。
+- 下一步：公开分享仓库并审阅 Draft PR；准备真实搜车时，在本地 Cost & Settings 保存 MarketCheck Key，并先确认一页 `$0.002` 预算。
 
 ## 验证基准
 
@@ -119,7 +122,7 @@ npm run skill:install
 
 - `npm run check`：通过；9个测试文件、27项测试全部成功。
 - TypeScript 与 Vite 生产构建：通过。
-- 敏感信息检查：通过；42个项目文件未发现 Key 或私钥。
+- 敏感信息检查：通过；46个项目文件及完整 Git 历史未发现 Key、私钥、个人数据库或运行数据。
 - npm 官方 registry 锁文件审计：0项已知漏洞。
 - 独立临时数据库生产冒烟：正式构建页面、健康检查、36条演示车源、35辆可比车估值、6点高置信度曲线和 `$0.09` Price Premium 费用预览均通过。
 - 单车挂牌轨迹接口已验证：首次发现保存1个真实观测点，后续同 VIN 价格与里程快照按时间累计；单点时不补造折线。
@@ -130,4 +133,5 @@ npm run skill:install
 - 本地排序已覆盖降价金额、降价比例、相对已知 MSRP 节省金额、折价幅度和保值率；缺少相关证据的车辆排在已知值之后。
 - 第三方预测价与本地中位价差异超过10%时，控制台并列保留并提示口径冲突，不自动取平均。
 - 未确认任何付费请求，真实 MarketCheck 调用次数为0。
-- GitHub 交付已验证：私有仓库默认分支为 `main`；Draft PR #1 为开放状态，包含5个功能提交，未合并主分支。
+- 浏览器交互验证：36条演示车源、收藏增删、2车横向对比、缺失 Key 费用门禁均通过；所有页面无中文残留，桌面和390px手机端无横向溢出，浏览器控制台及页面错误均为0。
+- 公开仓库交付已验证：默认分支为 `main`；英文简介与8个 Topics 已生效；Draft PR #1 指向最新提交，保持开放和 Draft 状态，可合并且无冲突，未合并主分支。
