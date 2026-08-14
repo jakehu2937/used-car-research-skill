@@ -64,7 +64,7 @@ description: 用于美国二手车搜索、筛选、价格对比、市场估值�
 ## 本地工具
 
 ```bash
-npm install
+npm ci
 npm run dev
 npm run check
 npm run smoke:public
@@ -86,7 +86,7 @@ npm run skill:install
 
 ## 已验证事实
 
-- 2026-07-23 本机为 Node.js 22.23.0、npm 10.9.8、Git 2.50.1。
+- 项目要求 Node.js 22 或更高版本；2026-07-23 的电脑1发布验证基准为 Node.js 22.23.0、npm 10.9.8、Git 2.50.1，2026-08-15 电脑2使用 Node.js 22.23.2 LTS 和 npm 10.9.8 重新验证。
 - MarketCheck 标准、私人和拍卖搜索均最多50条/页，使用 `start` 分页。
 - Free 方案月费为0，但公开页面同时标明 data fee；不能把500次额度称为500次免费。
 - ECB 汇率是工作日参考汇率，不能称为实时成交汇率。
@@ -106,6 +106,7 @@ npm run skill:install
 
 ## 当前进度
 
+- 2026-08-15 电脑2按 `package-lock.json` 执行 `npm ci` 后，`npm run check` 通过：9 个测试文件、27 项测试、TypeScript 检查、Vite 生产构建、本地生产冒烟和 47 个项目文件的安全扫描全部成功；冒烟付费调用为 0。
 - 已完成：项目结构、核心数据合同、本地数据库、费用门禁、MarketCheck 搜索与付费 VIN 适配、ECB/NHTSA 适配、估值/曲线/新车价算法、React 控制台、多车对比、持久收藏、单车挂牌轨迹可视化、全站英文化、UCR/01 响应式视觉重构、英中双语公开 README、实机产品截图、自动化测试、生产构建、本地生产冒烟、免费公共数据实时冒烟、个人 Skill 注册、GitHub 公开仓库及 PR #1 合并。
 - 正在进行：公开推广与后续数据源迭代；当前没有待合并的首版发布任务。
 - 卡点：MarketCheck API Key 未配置，因此未执行真实付费冒烟测试。这不影响演示、本地分析和免费公共数据能力，真实付费验证仍需用户先确认预算。

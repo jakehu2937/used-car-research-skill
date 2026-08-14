@@ -79,7 +79,7 @@ MarketCheck Free 目前对外标注为 **每月 $0，另收数据费**。每月 
 ```bash
 git clone https://github.com/jakehu2937/used-car-research-skill.git
 cd used-car-research-skill
-npm install
+npm ci
 npm run dev
 ```
 
