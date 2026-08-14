@@ -79,7 +79,7 @@ Requirements: macOS and Node.js 22 or newer.
 ```bash
 git clone https://github.com/jakehu2937/used-car-research-skill.git
 cd used-car-research-skill
-npm install
+npm ci
 npm run dev
 ```
 
